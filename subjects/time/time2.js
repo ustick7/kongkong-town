@@ -34,7 +34,7 @@ function cal(start,days,hi){let h=DAY.map((d,i)=>`<b style="color:${DC[i]};font-
   for(let i=0;i<start;i++)h+='<i></i>';
   for(let d=1;d<=days;d++){const w=(start+d-1)%7;h+=`<span style="${d===hi?'background:#FFD66B;box-shadow:0 0 0 2px #E8A200;':''}color:${DC[w]}">${d}</span>`}
   return `<div class="calg" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:330px;margin:0 auto;padding:8px;border-radius:14px;background:#FFFBF3;text-align:center;font-family:var(--f-disp);font-size:16px">${h}</div>`}
-function mkCal(){const start=K.ri(0,6),days=K.pick([30,31]),m=K.ri(1,12),d=K.ri(2,days-1);const a=DAY[(start+d-1)%7];
+function mkCal(){const start=K.ri(0,6),m=K.ri(1,12),days=[31,28,31,30,31,30,31,31,30,31,30,31][m-1],d=K.ri(2,days-1);const a=DAY[(start+d-1)%7];
   return {type:'quiz',skill:'cal',prompt:`달력에서 <b>${m}월 ${d}일</b>은 무슨 요일일까요?`,show:cal(start,days,d),frame:[0],ans:[a],opts:dayOpts(a),
     hints:[`노란 칸이 ${d}일이야.`,'노란 칸에서 <b>위로 쭉</b> 올라가면 요일이 있어!'],line:`맞아! ${m}월 ${d}일은 ${a}!`}}
 function mkCalCount(){const start=K.ri(0,6),days=30,w=K.ri(0,6);let n=0;for(let d=1;d<=days;d++)if((start+d-1)%7===w)n++;
