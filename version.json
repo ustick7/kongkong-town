@@ -1,5 +1,5 @@
 {
- "v": "202611221139",
+ "v": "202612041408",
  "files": [
   "core/core.css",
   "core/engine.js",
@@ -21,11 +21,13 @@
   "subjects/think/think2.js",
   "subjects/math/math.js",
   "subjects/math/math2.js",
+  "subjects/math/math3.js",
   "subjects/eng/eng.js",
   "subjects/eng/eng2.js",
   "subjects/eng/eng3.js",
   "subjects/kor/kor.js",
   "subjects/kor/kor2.js",
+  "subjects/kor/kor3.js",
   "subjects/dict/dict.js",
   "subjects/econ/econ.js",
   "subjects/econ/econ2.js",
@@ -33,7 +35,9 @@
   "subjects/way/way2.js",
   "subjects/time/time.js",
   "subjects/time/time2.js",
+  "subjects/time/time3.js",
   "subjects/hero/hero.js",
-  "core/ages.js"
+  "core/ages.js",
+  "core/level.js"
  ]
 }

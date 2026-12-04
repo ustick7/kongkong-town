@@ -24,8 +24,12 @@ K.N = k => (K.IT[k]||[k,k])[1];
 /* ---------- 한국어 조사 ---------- */
 function hasBatchim(w){const c=w.charCodeAt(w.length-1);if(c<0xAC00||c>0xD7A3)return false;return (c-0xAC00)%28>0}
 function isRieul(w){const c=w.charCodeAt(w.length-1);return (c-0xAC00)%28===8}
-const JOSA={'이':['이','가'],'은':['은','는'],'을':['을','를'],'와':['과','와'],'로':['으로','로'],'랑':['이랑','랑'],'야':['이야','야']};
+/* '야'는 "~이야/~야"(이다), '아'는 부르는 말 "다온아/서아야" */
+const JOSA={'이':['이','가'],'은':['은','는'],'을':['을','를'],'와':['과','와'],'로':['으로','로'],'랑':['이랑','랑'],'야':['이야','야'],'아':['아','야']};
 K.josa=(n,j)=>{const p=JOSA[j];if(!p)return j;if(j==='로')return (hasBatchim(n)&&!isRieul(n))?p[0]:p[1];return hasBatchim(n)?p[0]:p[1]};
+/* 아이 이름 부르기: 다온 → 다온아(부를 때), 다온이(이름 뒤에 조사가 붙을 때: 다온이가, 다온이는). 받침 없는 이름은 서아야, 서아가 */
+K.callName=n=>n?n+K.josa(n,'아'):'';
+K.kidName=n=>n?(hasBatchim(n)?n+'이':n):'';
 /* [k] → 🍋레몬 ,  [k|을] → 🍋레몬을 */
 K.fmt=str=>{
   const re=/\[(\w+)(?:\|([^\]]+))?\]/g;
@@ -53,13 +57,35 @@ K.pick=a=>a[Math.floor(Math.random()*a.length)];
 K.pickN=(a,n)=>K.shuffle(a).slice(0,n);
 /* 보기 만들기: 정답 + 헷갈리는 오답들을 섞어서 */
 K.opts=(ans,pool,n=3)=>K.shuffle([ans].concat(K.pickN(pool.filter(x=>String(x)!==String(ans)),n-1)));
-/* 문제 묶음 만들기: 첫 문제는 같이 하는 연습, 나머지는 매번 새로 */
-/* 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같으면 다시 만들어요 */
+/* 문제 묶음 만들기: 첫 문제는 같이 하는 연습, 나머지는 매번 새로
+   - 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같은 건 피해요
+   - 같은 묶음 안에서 똑같거나 거의 같은 문제(숫자만 자리 바꾼 것, 그림만 바뀐 것)는 다시 내지 않아요
+   - 단계마다 최근에 낸 문제를 기억해서(이 기기에 저장), 다음에 할 때도 안 본 문제부터 내요.
+     다 본 문제뿐이면 가장 오래전에 본 것부터 내요 */
 K.ANSKEY={};
 K.ansKey=p=>{if(!p)return '';const f=K.ANSKEY[p.type];if(f)try{return String(f(p))}catch(e){}
   if(p.ans!=null)return JSON.stringify(p.ans);if(p.tilt!=null)return String(p.tilt);if(p.word)return p.word;return ''};
-K.makeSet=(n,fn,guidedFirst)=>{const out=[];for(let i=0;i<n;i++){let p=fn(i);const prev=out[i-1]&&K.ansKey(out[i-1]);
-    for(let t=0;t<25&&prev&&K.ansKey(p)===prev;t++)p=fn(i);if(guidedFirst&&i===0)p.guided=true;out.push(p)}return out};
+const probHash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const PROB_EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+/* 문제 지문: [정확히 같은 문제, 숫자만 같은 문제(순서 무관)] */
+K.probSigs=p=>{const fr=(p.frame||[]).filter(x=>typeof x!=='number').join(' ');
+  const t=[p.prompt,p.show,fr,p.word,p.text].filter(Boolean).join(' ').replace(/<[^>]+>/g,' ').replace(/&\w+;/g,' ').replace(PROB_EMO,'');
+  const nums=(t.match(/\d+/g)||[]).map(Number).sort((a,b)=>a-b).join(',');const a=K.ansKey(p),sk=(p.type||'')+(p.skill||'');
+  const out=['x'+probHash(sk+'|'+a+'|'+t.replace(/\s+/g,''))];if(nums)out.push('n'+probHash(sk+'|'+a+'|'+nums));return out};
+K.SEEN_MAX=40;
+K.seenOf=k=>{const S=K.S;S.seen=S.seen||{};return S.seen[k]||(S.seen[k]=[])};
+K.genKey='';
+/* K.genOnly=1 이면 한 문제만 만들어요(학년 도전에서 여러 놀이를 섞을 때). 첫 문제용 소개 말이 붙지 않게 두 번째 문제로 만들어요 */
+K.genOnly=0;
+K.makeSet=(n,fn,guidedFirst)=>{const key=K.genKey,one=K.genOnly;if(one){n=1;guidedFirst=false}const H=key?K.seenOf(key):[];const out=[],used=new Set(),fresh=[];
+  for(let i=0;i<n;i++){const prev=out[i-1]&&K.ansKey(out[i-1]);let best=null,bs=Infinity;
+    for(let t=0;t<30;t++){const p=fn(one?1:i);let ks;try{ks=K.probSigs(p)}catch(e){ks=[]}
+      let sc=0;if(ks.some(k=>used.has(k)))sc+=1e6;if(prev&&K.ansKey(p)===prev)sc+=1e5;
+      const seen=Math.max(-1,...ks.map(k=>H.lastIndexOf(k)));if(seen>=0)sc+=1000+seen;
+      if(sc<bs){bs=sc;best={p,ks}}if(sc===0)break}
+    best.ks.forEach(k=>used.add(k));fresh.push(...best.ks);if(guidedFirst&&i===0)best.p.guided=true;out.push(best.p)}
+  if(key){fresh.forEach(k=>{const j=H.indexOf(k);if(j>=0)H.splice(j,1);H.push(k)});while(H.length>K.SEEN_MAX*2)H.shift();K.save()}
+  return out};
 K.el=(html)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 
 /* ---------- 소리 ---------- */
@@ -217,7 +243,8 @@ K.views.free=a=>{const l=K.ctx.level;a.innerHTML=`<div class="screen">${K.topbar
    답하는 방식: 스티커를 칸에 자유롭게 놓고 바꾸고 빼다가, "다 했어요"를 눌러야 채점해요.
    힌트는 생각하는 방법만 알려 주고 답은 알려 주지 않아요. 힌트를 쓰면 별이 줄어요.
    기록: solo 혼자 맞힘 / hint 힌트 보고 맞힘 / retry 다시 해서 맞힘 / hintretry 힌트+다시 / practice 같이 한 연습 / fail 못 풀고 나감 */
-K.levelProbs=l=>typeof l.gen==='function'?l.gen():l.probs;
+K.levelKey=l=>`${l.area.subject.id}/${l.area.id}/${l.id}`;
+K.levelProbs=l=>{if(typeof l.gen!=='function')return l.probs;const k0=K.genKey;K.genKey=K.levelKey(l);try{return l.gen()}finally{K.genKey=k0}};
 K.hasProbs=l=>!!(l.probs||l.gen);
 K.play=(l,o={})=>K.go('play',Object.assign({level:l,probs:K.levelProbs(l),pi:0,score:[],pend:0,retry:false,retryOf:null},o));
 K.views.play=a=>{
@@ -226,7 +253,7 @@ K.views.play=a=>{
   a.innerHTML=`<div class="screen play">${K.topbar(`${ar.name} · ${l.name}<div class="dots">${dots}</div>`,ar.tip?`<button class="icon-btn" data-a="tip" aria-label="부모님 팁">👪</button>`:'')}
    ${K.buddyRow()}<div class="board" id="board"></div><div class="tray" id="tray"></div><div class="actions" id="acts"></div></div>`;
   const G=makeG(p);
-  const fn=ar.types[p.type];if(!fn)throw new Error('문제 종류 없음: '+p.type);fn(p,G);
+  const fn=((p._lv&&p._lv.area)||ar).types[p.type];if(!fn)throw new Error('문제 종류 없음: '+p.type);fn(p,G);
 };
 const ENC=['다시 한 번 살펴볼까? 고칠 곳을 고치고 <b>다 했어요</b>를 눌러 줘.','아깝다! 천천히 다시 생각해 보자. 💡 힌트도 있어.','괜찮아, 틀리면서 똑똑해지는 거야! 다시 해 볼까?'];
 function makeG(p){

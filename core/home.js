@@ -39,12 +39,16 @@ K.css(`
 `);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const S=K.S;
-S.parent=Object.assign({setupDone:false,pin:null,gate:true,limit:0,name:'',missions:['🪥 양치했어요','🧸 장난감 정리했어요']},S.parent||{});
+S.parent=Object.assign({setupDone:false,pin:null,gate:true,limit:0,name:'',grade:0,missions:['🪥 양치했어요','🧸 장난감 정리했어요']},S.parent||{});
 S.play=Object.assign({date:'',used:0,bonus:0,unlocked:false},S.play||{});
 S.beans=S.beans||0; S.plant=Object.assign({water:0},S.plant||{});
 const PRESET=['🪥 양치했어요','🚿 샤워했어요','🧸 장난감 정리했어요','🎒 가방 챙겼어요','🍚 밥 다 먹었어요','📚 책 한 권 읽었어요','🧦 옷 정리했어요','💧 물 한 컵 마셨어요'];
-const vocative=n=>{if(!n)return '';const c=n.charCodeAt(n.length-1);const b=c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;return n+(b?'아':'야')};
+const vocative=n=>K.callName(n);
 const splitEm=m=>{const r=m.match(/^(\p{Extended_Pictographic}️?)\s*(.*)$/u);return r?[r[1],r[2]]:['⭐',m]};
+/* 학년: 7=7세, 8=초1, 9=초2, 10=초3. 0이면 아직 안 정함(초2로 봐요) */
+const GRADES=[[7,'7세'],[8,'초1'],[9,'초2'],[10,'초3']];
+const gradeChips=g=>GRADES.map(([v,n])=>`<button class="chip ${g===v?'on':''}" data-g="${v}">${n}</button>`).join('');
+const GRADE_P='<p>학년에 맞는 단계에 <b>추천</b> 표시가 붙고, 🎯 학년 도전에서 그 학년 문제를 섞어 내요. 잘 맞히면 저절로 어려워지고, 어려워하면 쉬워져요.</p>';
 function newDay(){if(S.play.date!==today()){S.play={date:today(),used:0,bonus:0,unlocked:false};K.save()}}
 
 /* 비밀번호 패드 (모달). mode 'check' | 'set' */
@@ -65,6 +69,7 @@ K.parentCheck=fn=>{if(!S.parent.pin)return fn();K.pinPad('👪 부모님 확인'
 K.views.setup=a=>{const P=S.parent;let ms=P.missions.slice();
   a.innerHTML=`<div class="screen"><div class="brand">${K.BRAND}<small>부모님, 아이에게 건네주기 전에 1분만 설정해 주세요</small></div>
   <div class="sheet"><h2>👋 아이 이름</h2><div class="set-row"><input type="text" id="nm" maxlength="8" placeholder="예: 서윤" value="${P.name||''}"></div>
+  <h2 style="margin-top:14px">🎒 학년</h2>${GRADE_P}<div class="set-row" id="grd"></div>
   <h2 style="margin-top:14px">✅ 오늘의 미션</h2><p>게임을 시작하기 전에 아이가 할 일이에요. 아이가 "했어요"를 누르면 부모님 비밀번호로 확인해야 시작돼요.</p>
   <div class="set-row" id="pre"></div>
   <h2 style="margin-top:14px">⏰ 하루 놀이 시간</h2><div class="set-row" id="lim"></div>
@@ -74,9 +79,11 @@ K.views.setup=a=>{const P=S.parent;let ms=P.missions.slice();
   $('#pre').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const x=b.dataset.m;ms=ms.includes(x)?ms.filter(y=>y!==x):ms.concat(x);drawPre()};
   let lim=P.limit;const drawLim=()=>{$('#lim').innerHTML=[0,10,20,30,60].map(x=>`<button class="chip ${lim===x?'on':''}" data-l="${x}">${x?x+'분':'제한 없음'}</button>`).join('')};drawLim();
   $('#lim').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;lim=+b.dataset.l;drawLim()};
-  $('#go').onclick=()=>{if(!ms.length){K.toast('미션을 하나 이상 골라 주세요');return}K.pinPad('🔒 부모님 비밀번호','set',pin=>{Object.assign(P,{pin,missions:ms,limit:lim,gate:true,setupDone:true,name:$('#nm').value.trim()});
+  let gr=P.grade||9;const drawG=()=>{$('#grd').innerHTML=gradeChips(gr)};drawG();
+  $('#grd').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;gr=+b.dataset.g;drawG()};
+  $('#go').onclick=()=>{if(!ms.length){K.toast('미션을 하나 이상 골라 주세요');return}K.pinPad('🔒 부모님 비밀번호','set',pin=>{Object.assign(P,{pin,missions:ms,limit:lim,gate:true,setupDone:true,grade:gr,name:$('#nm').value.trim()});
     S.play.unlocked=true;K.save();K.toast('설정 완료! 오늘은 바로 시작해요');K.go('village')})};
-  $('#skip').onclick=()=>{Object.assign(P,{gate:false,setupDone:true,limit:lim,name:$('#nm').value.trim()});K.save();K.go('village')};
+  $('#skip').onclick=()=>{Object.assign(P,{gate:false,setupDone:true,limit:lim,grade:gr,name:$('#nm').value.trim()});K.save();K.go('village')};
 };
 
 /* 시작 미션 */
@@ -117,6 +124,7 @@ function importData(f){const rd=new FileReader();rd.onload=()=>{let o;try{o=JSON
 K.views.settings=a=>{const P=S.parent;
   a.innerHTML=`<div class="screen">${K.topbar('부모님 설정')}<p class="muted" style="text-align:center;font-size:13px;margin:0">콩콩마을 버전 ${window.KK_VER||'-'}</p>
   <div class="sheet"><h2>👋 아이 이름</h2><div class="set-row"><input type="text" id="nm" maxlength="8" value="${P.name||''}" placeholder="예: 서윤"></div>
+  <h2 style="margin-top:12px">🎒 학년</h2>${GRADE_P}<div class="set-row" id="grd"></div>
   <h2 style="margin-top:12px">✅ 시작 미션</h2>
   <div class="set-row"><button class="chip ${P.gate?'on':''}" id="gate">${P.gate?'켜짐: 미션 확인 후 시작':'꺼짐: 바로 시작'}</button></div>
   <div id="ml"></div><div class="set-row"><input type="text" id="mi" maxlength="20" placeholder="새 미션 (예: 🥛 우유 마셨어요)"><button class="btn green" id="ma">추가</button></div>
@@ -138,17 +146,19 @@ K.views.settings=a=>{const P=S.parent;
   <h2 style="margin-top:12px">🗑 기록 지우기</h2><p>이 기기에 저장된 기록을 지우고 처음부터 시작해요. 지운 기록은 되돌릴 수 없어요.</p><div class="set-row" id="rs">${RS0}</div>
   <p style="margin-top:14px"><button class="btn big green" id="sv">저장하고 돌아가기</button></p></div></div>`;
   $('#imf').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importData(f);e.target.value=''};
-  let ms=P.missions.slice(),lim=P.limit,gate=P.gate,th=S.theme||'auto',nf=S.nightFrom==null?19:S.nightFrom;
+  let ms=P.missions.slice(),lim=P.limit,gate=P.gate,gr=P.grade||9,th=S.theme||'auto',nf=S.nightFrom==null?19:S.nightFrom;
   const draw=()=>{$('#ml').innerHTML=ms.map((m,i)=>`<div class="mrow"><span>${m}</span><button data-x="${i}" aria-label="지우기">✕</button></div>`).join('')||'<p class="muted">미션이 없어요</p>';
     $('#pre').innerHTML=PRESET.filter(x=>!ms.includes(x)).map(x=>`<button class="chip" data-m="${x}">+ ${x}</button>`).join('');
     $('#lim').innerHTML=[0,10,20,30,60].map(x=>`<button class="chip ${lim===x?'on':''}" data-l="${x}">${x?x+'분':'제한 없음'}</button>`).join('');
     $('#gate').className='chip '+(gate?'on':'');$('#gate').textContent=gate?'켜짐: 미션 확인 후 시작':'꺼짐: 바로 시작';
     $('#thm').innerHTML=[['auto','자동'],['light','항상 밝게'],['dark','항상 밤 화면']].map(([k,n])=>`<button class="chip ${th===k?'on':''}" data-th="${k}">${n}</button>`).join('');
     $('#nf').innerHTML=th==='auto'?[18,19,20,21,0].map(h=>`<button class="chip ${nf===h?'on':''}" data-nf="${h}">${h?'저녁 '+(h-12)+'시부터':'시간 말고 폰 설정만'}</button>`).join(''):'';
+    $('#grd').innerHTML=gradeChips(gr);
     $('#used').textContent=`오늘 논 시간: ${Math.floor(S.play.used/60)}분`;
     const vs=K.koVoices?K.koVoices():[],cur=K.voiceName?K.voiceName():'';$('#vc').innerHTML=vs.length?vs.map((v,i)=>`<button class="chip ${v.name===cur?'on':''}" data-vc="${i}">${v.name.replace(/^(Google|Microsoft|Samsung)\s*/i,'').slice(0,24)||'목소리 '+(i+1)}</button>`).join(''):'<span class="muted">이 폰에서 한국어 목소리를 찾지 못했어요</span>'};draw();
   if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',()=>{if($('#vc'))draw()});
   a.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.g){gr=+t.dataset.g;draw();return}
     if(t.dataset.vc!=null){const v=K.koVoices()[+t.dataset.vc];if(v){K.setVoice(v.name);draw();K.sampleVoice()}return}
     if(t.id==='vt'){K.sampleVoice();return}
     if(t.dataset.th){th=t.dataset.th;S.theme=th;K.save();K.applyTheme();draw();return}
@@ -158,7 +168,7 @@ K.views.settings=a=>{const P=S.parent;
     else if(t.id==='pc')K.pinPad('🔒 새 비밀번호','set',pin=>{P.pin=pin;K.save();K.toast('비밀번호를 바꿨어요')});
     else if(t.id==='r1'){$('#rs').innerHTML=RSQ('r2','별점, 콩알, 화분, 리포트 기록, 손글씨 사진을 모두 지워요. 이름·미션·비밀번호는 그대로예요.')}
     else if(t.id==='ra'){$('#rs').innerHTML=RSQ('r4','이름, 미션, 비밀번호까지 모두 지우고 처음 설치한 상태로 돌아가요.')}
-    else if(t.id==='r2'){S.stars={};S.beans=0;S.plant={water:0};S.garden={kind:0,done:[],own:[],pot:'',bg:'',friends:[],wear:{head:'',face:'',neck:'',hand:'',back:'',body:''},goal:{day:'',got:false},pets:0};S.log=[];S.days={};if(S.play){S.play.used=0;S.play.bonus=0}K.save();K.toast('학습 기록을 지웠어요');$('#rs').innerHTML=RS0}
+    else if(t.id==='r2'){S.stars={};S.beans=0;S.plant={water:0};S.garden={kind:0,done:[],own:[],pot:'',bg:'',friends:[],wear:{head:'',face:'',neck:'',hand:'',back:'',body:''},goal:{day:'',got:false},pets:0};S.log=[];S.days={};S.seen={};S.adapt={};if(S.play){S.play.used=0;S.play.bonus=0}K.save();K.toast('학습 기록을 지웠어요');$('#rs').innerHTML=RS0}
     else if(t.id==='r4'){try{localStorage.removeItem('kongkong-v1')}catch(e){}location.reload()}
     else if(t.id==='r3'){$('#rs').innerHTML=RS0}
     else if(t.id==='ex')exportData();
@@ -175,7 +185,7 @@ K.views.settings=a=>{const P=S.parent;
           else{say(`⚠️ 키는 맞는데 시험 글씨를 못 읽었어요: ${K.ocrWhy(l)||'답이 없어요'}<br>이 화면을 캡처해서 보내 주세요.`,'orange');K.sfx.soft()}})
         .catch(()=>say('⚠️ 구글에 연결이 안 돼요. 인터넷을 확인하고 다시 눌러 주세요. 계속 안 되면 이 화면을 캡처해서 보내 주세요.','orange'))
         .finally(()=>{t.disabled=false;t.textContent=lb});return}
-    else if(t.id==='sv'){if(gate&&!ms.length){K.toast('미션을 하나 이상 넣어 주세요');return}Object.assign(P,{missions:ms,limit:lim,gate,name:$('#nm').value.trim()});S.lyrics=$('#lyr').value.slice(0,6000);K.setOcr($('#ocr').value.trim());K.save();K.toast('저장했어요');K.go('village')}});
+    else if(t.id==='sv'){if(gate&&!ms.length){K.toast('미션을 하나 이상 넣어 주세요');return}Object.assign(P,{missions:ms,limit:lim,gate,grade:gr,name:$('#nm').value.trim()});S.lyrics=$('#lyr').value.slice(0,6000);K.setOcr($('#ocr').value.trim());K.save();K.toast('저장했어요');K.go('village')}});
 };
 
 /* 콩이 화분은 core/garden.js */
