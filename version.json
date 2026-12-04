@@ -1,5 +1,5 @@
 {
- "v": "202611221139",
+ "v": "202612041405",
  "files": [
   "core/core.css",
   "core/engine.js",
@@ -21,6 +21,7 @@
   "subjects/think/think2.js",
   "subjects/math/math.js",
   "subjects/math/math2.js",
+  "subjects/math/gugu.js",
   "subjects/eng/eng.js",
   "subjects/eng/eng2.js",
   "subjects/eng/eng3.js",
