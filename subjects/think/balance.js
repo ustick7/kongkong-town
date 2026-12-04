@@ -210,33 +210,77 @@ function mkFill(i,chain){const pool=K.pick([FRUIT,ANIM]);let rules,give;
 function mkOrder(i){const [a,b,c]=K.pickN(K.pick([FRUIT,ANIM]),3);const pairs=K.shuffle([[a,b],[b,c]]);
   return {type:'order',pairs,ask:i%2?'light':'heavy',flip:[Math.random()<.5,Math.random()<.5],intro:i===0,skill:'order'}}
 
-/* 놀이터 */
+/* 시소 알아보기: ① 콩이가 먼저 보여 주는 설명(아이는 구경만) → ② 아이 차례(약속 2개 찾기, 올리기 횟수 제한) → ③ 진짜 문제로
+   아이가 설명을 게임으로 알고 끝없이 올리지 않도록, 올리는 횟수와 한쪽 마릿수를 정해 두고 끝나면 문제로 넘어가요 */
 const YW={mouse:1,chick:1,rabbit:2,cat:2,dog:3,pig:4,bear:6,ele:12};
+const Y_SIDE=4,Y_MOVES=14,Y_GOAL=2;
+K.css(`
+.ydemo{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-family:var(--f-disp);font-size:17px;border-radius:16px;padding:8px 12px;background:#FFF1B8;color:#7A5A00}
+.ydemo.me{background:#DDF0C8;color:#2F6B1F}.ydemo.end{background:#D6ECFF;color:#1F5A8C}
+.ydemo .stp{display:flex;gap:5px}.ydemo .stp i{width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.15)}.ydemo .stp i.on{background:currentColor}
+.ymeter{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-family:var(--f-disp);font-size:16px}
+.found .eq.ex{opacity:.6;outline:2px dashed var(--line);border-radius:12px;padding:0 6px}
+`);
 function yard(box){
-  box.innerHTML=`<div class="board"><div class="qarea">${ssHTML('yss',{dropL:true,dropR:true})}</div>
-   <div><span class="tag">내가 찾은 약속</span></div><div class="found" id="found"><span class="muted" style="font-size:15px">양쪽을 평평하게 맞춰 보세요</span></div></div>
-   <div class="tray" id="ytray"><div class="lbl">끌어서 시소에 올려요 · 시소 위 동물을 누르면 내려와요</div></div>
-   <button class="btn ghost" id="clr">모두 내리기</button>`;
-  const ss=K.$('#yss');tilt(ss,'F');const found=[];
-  Object.keys(YW).forEach(k=>{const d=document.createElement('div');d.className='stk src';d.tabIndex=0;d.innerHTML=`<span class="em">${E(k)}</span><span>${N(k)}</span>`;K.bindDrag(d,{kind:'item',k,html:E(k)});K.$('#ytray').appendChild(d)});
+  const l1=K.ctx.level.area.levels.find(l=>l.id==='l1');
+  box.innerHTML=`<div class="ydemo" id="ymode"></div><div class="board"><div class="qarea">${ssHTML('yss',{dropL:true,dropR:true})}</div>
+   <div class="ymeter" id="ymeter" hidden></div>
+   <div><span class="tag">찾은 약속</span></div><div class="found" id="found"><span class="muted" style="font-size:15px">콩이가 먼저 보여 줄게요</span></div></div>
+   <div class="tray off" id="ytray"><div class="lbl">끌어서 시소에 올려요 · 시소 위 동물을 누르면 내려와요</div></div>
+   <div class="actions" id="yacts"></div>`;
+  const ss=K.$('#yss'),tray=K.$('#ytray'),acts=K.$('#yacts'),mode=K.$('#ymode'),meter=K.$('#ymeter'),foundBox=K.$('#found');
+  tilt(ss,'F');const found=[];let phase='demo',moves=Y_MOVES;
+  Object.keys(YW).forEach(k=>{const d=document.createElement('div');d.className='stk src';d.tabIndex=0;d.innerHTML=`<span class="em">${E(k)}</span><span>${N(k)}</span>`;K.bindDrag(d,{kind:'item',k,html:E(k)});tray.appendChild(d)});
+  const setMode=(cls,html)=>{mode.className='ydemo '+cls;mode.innerHTML=html};
+  const btns=list=>{acts.innerHTML='';list.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className='btn '+cls;b.innerHTML=t;b.onclick=()=>{K.ac();K.sfx.pick();fn()};acts.appendChild(b)})};
   const sorted=a=>a.slice().sort().join();
-  const upd=()=>{const L=panItems(ss,'L'),R=panItems(ss,'R');const wl=L.reduce((s,k)=>s+YW[k],0),wr=R.reduce((s,k)=>s+YW[k],0);
-    const st=cmp(wl,wr);tilt(ss,st,Math.min(14,4+Math.abs(wl-wr)*1.5));
-    if(L.length&&R.length&&st==='F'){const key=[sorted(L),sorted(R)].sort().join('=');
-      if(sorted(L)!==sorted(R)&&!found.includes(key)){found.push(key);K.sfx.good();K.confetti(30);
-        const f=K.$('#found');if(found.length===1)f.innerHTML='';const s=document.createElement('span');s.className='eq em';s.innerHTML=`${L.map(E).join('')}<span class="is">=</span>${R.map(E).join('')}`;f.appendChild(s);
-        K.say('와! 평평해졌어! 이게 바로 <b>약속</b>이야. 문제집의 <b>보기</b>가 이런 약속을 알려 주는 거야.')}
-      else K.say('평평해! 양쪽 무게가 똑같아.')}
-    else if(L.length||R.length){K.say(st==='L'?'쿵! 왼쪽이 더 무거워서 내려갔어.':st==='R'?'쿵! 오른쪽이 더 무거워서 내려갔어.':'평평해!');if(st!=='F')K.sfx.thud()}};
-  K.onDrop=(pl,d)=>{if(pl.kind!=='item'||(d!=='L'&&d!=='R'))return;const p=ss.querySelector('.pan.'+d);if(p.querySelectorAll('.it').length>=8){K.toast('한쪽에 8마리까지만 올릴 수 있어요');return}
-    p.appendChild(itemEl(pl.k,'sw rm'));fitPan(p);K.sfx.drop();upd()};
-  ss.addEventListener('click',e=>{const it=e.target.closest('.it.rm');if(!it)return;e.stopPropagation();const p=it.parentElement;it.remove();fitPan(p);K.sfx.pick();upd()});
-  K.$('#clr').onclick=()=>{setSS(ss,[],[]);tilt(ss,'F');K.say('다 내렸어! 다시 올려 볼까?')};
-  K.say('동물을 시소에 올려 봐! 무거운 쪽이 쿵 내려가. 양쪽을 <b>평평하게</b> 맞추면 약속을 찾은 거야. [dog] 한 마리는 [mouse] 몇 마리랑 같을까?');
+  const weigh=()=>{const L=panItems(ss,'L'),R=panItems(ss,'R');const wl=L.reduce((s,k)=>s+YW[k],0),wr=R.reduce((s,k)=>s+YW[k],0);const st=cmp(wl,wr);
+    tilt(ss,st,Math.min(14,4+Math.abs(wl-wr)*1.5));return {L,R,st}};
+  const addEq=(L,R,ex)=>{if(!foundBox.querySelector('.eq'))foundBox.innerHTML='';const s=document.createElement('span');s.className='eq em'+(ex?' ex':'');
+    s.innerHTML=`${L.map(E).join('')}<span class="is">=</span>${R.map(E).join('')}`;s.title=ex?'콩이가 보여 준 예시':'';foundBox.appendChild(s)};
+  const showMeter=()=>{meter.hidden=false;meter.innerHTML=`<span>약속 찾기 <b>${found.length}/${Y_GOAL}</b></span><span class="mv">🫘 남은 올리기 <b>${moves}</b>번</span>`};
+  const put=(side,k)=>{const p=ss.querySelector('.pan.'+side);p.appendChild(itemEl(k,'sw'+(phase==='me'?' rm':'')));fitPan(p);K.sfx.drop()};
+
+  /* ① 설명: 콩이가 직접 올려요. 아이는 '다음'만 눌러요 */
+  const DEMO=[
+    {say:'이건 <b>설명 시간</b>이야. 콩이가 먼저 시소를 움직여 볼게. 잘 봐!'},
+    {say:'[dog|을] 왼쪽에 올렸어. 쿵! <b>무거운 쪽이 내려가.</b>',run:done=>{put('L','dog');K.later(()=>{weigh();K.sfx.thud();done()},350)}},
+    {say:'오른쪽에 [mouse|을] 한 마리씩 올려 볼게. 어떻게 될까?',run:done=>{let n=0;const one=()=>{put('R','mouse');const w=weigh();n++;if(w.st!=='F'){K.sfx.thud();K.later(one,900)}else K.later(done,500)};K.later(one,700)}},
+    {say:'평평해졌어! [dog] 1마리랑 [mouse] 3마리는 <b>무게가 같아.</b> 이렇게 평평해지는 걸 <b>약속</b>이라고 해.',run:done=>{K.sfx.good();K.confetti(25);addEq(['dog'],['mouse','mouse','mouse'],true);done()}},
+    {say:`이제 네 차례야! 다른 동물로 약속을 <b>${Y_GOAL}개</b> 찾으면 끝이야. 콩알 ${Y_MOVES}개만큼 올릴 수 있으니까 잘 생각해서 올려 봐!`}];
+  let di=0;
+  const demoStep=()=>{const st=DEMO[di],last=di===DEMO.length-1;
+    setMode('',`👀 콩이 설명 <span class="stp">${DEMO.map((_,i)=>`<i class="${i<=di?'on':''}"></i>`).join('')}</span>`);
+    K.say(st.say);const nextBtn=()=>btns([[last?'좋아, 내가 해 볼게! ▶':'알겠어! 다음 ▶','blue pulse',()=>{if(last)startMe();else{di++;demoStep()}}]]);
+    if(st.run){acts.innerHTML='';st.run(nextBtn)}else nextBtn()};
+
+  /* ② 아이 차례: 한쪽 ${Y_SIDE}마리, 올리기 ${Y_MOVES}번까지 */
+  function startMe(){if(phase!=='demo')return;phase='me';K.clearTimers();setSS(ss,[],[]);tilt(ss,'F');
+    setMode('me',`✋ 내 차례 · 약속 ${Y_GOAL}개 찾기`);tray.classList.remove('off');showMeter();
+    btns([['모두 내리기','ghost',()=>{if(phase!=='me')return;setSS(ss,[],[]);tilt(ss,'F');K.say('다 내렸어! 다시 올려 볼까?')}]]);
+    K.say(`[dog] 1마리 = [mouse] 3마리는 콩이가 찾았지? 이번엔 <b>다른 동물</b>로 평평하게 만들어 봐. 한쪽에 ${Y_SIDE}마리까지야.`)}
+  const upd=()=>{const {L,R,st}=weigh();
+    if(L.length&&R.length&&st==='F'){const key=[sorted(L),sorted(R)].sort().join('=');const demo=key===[sorted(['dog']),sorted(['mouse','mouse','mouse'])].sort().join('=');
+      if(sorted(L)!==sorted(R)&&!demo&&!found.includes(key)){found.push(key);K.sfx.good();K.confetti(30);addEq(L,R);showMeter();
+        if(found.length>=Y_GOAL)return finish(true);K.say(`와! 약속을 찾았어! 이제 <b>${Y_GOAL-found.length}개</b> 남았어.`)}
+      else K.say(demo?'그건 콩이가 보여 준 약속이야! 다른 동물로 찾아볼까?':sorted(L)===sorted(R)?'평평해! 그런데 양쪽이 똑같은 동물이네. <b>서로 다른 동물</b>로 해 볼까?':'평평해! 그 약속은 벌써 찾았어.')}
+    else if(L.length||R.length){K.say(st==='L'?'쿵! 왼쪽이 더 무거워서 내려갔어.':st==='R'?'쿵! 오른쪽이 더 무거워서 내려갔어.':'평평해!');if(st!=='F')K.sfx.thud()}
+    if(phase==='me'&&moves<=0)K.later(()=>{if(phase==='me')finish(false)},1600)};
+  K.onDrop=(pl,d)=>{if(phase!=='me'||pl.kind!=='item'||(d!=='L'&&d!=='R'))return;const p=ss.querySelector('.pan.'+d);
+    if(p.querySelectorAll('.it').length>=Y_SIDE){K.sfx.soft();K.toast(`한쪽에 ${Y_SIDE}마리까지만 올릴 수 있어요`);return}
+    if(moves<=0)return;moves--;put(d,pl.k);showMeter();upd()};
+  ss.addEventListener('click',e=>{const it=e.target.closest('.it.rm');if(!it||phase!=='me')return;e.stopPropagation();const p=it.parentElement;it.remove();fitPan(p);K.sfx.pick();upd()});
+
+  /* ③ 끝: 더 못 올리고, 진짜 문제로 */
+  function finish(won){if(phase==='end')return;phase='end';K.onDrop=null;tray.classList.add('off');ss.querySelectorAll('.it.rm').forEach(x=>x.classList.remove('rm'));
+    setMode('end',won?'🎉 시소 알아보기 끝!':'🫘 올리기를 다 썼어요');
+    K.say(won?'약속을 다 찾았어! 이제 시소를 잘 알지? <b>진짜 문제</b>를 풀러 가 보자!':`올리기를 다 썼어! 평평하면 무게가 같고, 무거운 쪽이 쿵 내려가. 이제 <b>진짜 문제</b>에서 해 보자!`);
+    btns([['1단계 문제 풀러 가기 ▶','green pulse',()=>l1?K.play(l1):K.go('area')]])}
+  demoStep();
 }
 
 K.area('think',{id:'balance',name:'무게 비교',desc:'시소로 무겁고 가벼움을 비교해요',emoji:'⚖️',color:'#FFD9E2',badge:'추천',
-  hello:'시소 놀이야! 처음이면 놀이터부터, 레몬과 배추 문제는 <b>2단계</b>야!',
+  hello:'시소 놀이야! 처음이면 <b>시소 알아보기</b>에서 콩이 설명부터 들어 봐. 레몬과 배추 문제는 <b>2단계</b>야!',
   types:{heavy,compare,fill,order},
   tip:{t:'바꿔치기로 설명하기',b:`<p>"레몬 1개 = 배추 2개" 보기를 보고 "레몬 1개와 배추 1개"를 비교하는 문제는 아이 머릿속에서 <b>세 계단</b>을 올라가야 해요. 어른에게는 한 번이지만 아이에게는 세 번이라, 막히는 게 당연해요.</p>
 <div class="steps3"><div><b>⚖️</b>① 평평하면<br>무게가 같다</div><div><b>🍋➜🥬🥬</b>② 레몬 자리에<br>배추 2개 넣기</div><div><b>🥬🥬 vs 🥬</b>③ 같은 것끼리<br>개수 비교</div></div>
@@ -248,7 +292,7 @@ K.area('think',{id:'balance',name:'무게 비교',desc:'시소로 무겁고 가�
 <p>종이 위에서는 <b>손가락으로 레몬을 가리고 옆에 배추 2개를 그려</b> 주세요. 레고 블록 2개를 붙여 '레몬'이라 부르고 블록 1개를 '배추'라고 하면, 손에 들어 보고 바로 알아요. 게임 2단계에서는 레몬을 톡 누르면 배추 2개로 변신해요.</p>`},
   skills:{tilt:'시소 읽기',sub:'바꿔치기 비교',fill:'같은 무게 맞추기',chain:'두 번 바꾸기',order:'무게 순서'},
   levels:[
-   {id:'yard',no:'놀이터',name:'시소 놀이터',desc:'동물을 올려 무게를 느껴요',emoji:'🐘🐭',color:'#DDF0C8',free:yard},
+   {id:'yard',no:'먼저 보기',name:'시소 알아보기',desc:'콩이 설명을 보고 약속 2개를 찾아요',emoji:'🐘🐭',color:'#DDF0C8',free:yard},
    {id:'l1',name:'쿵! 무거운 쪽',desc:'내려간 쪽이 더 무거워요',emoji:'⬇️⭐',gen:()=>K.makeSet(5,mkHeavy)},
    {id:'l2',name:'바꿔치기 시소',desc:'보기를 보고 바꿔서 비교해요',emoji:'🍋➜🥬🥬',badge:'핵심',color:'#FFC2D1',gen:()=>[
      {type:'compare',rules:[['lemon','cabbage',2]],L:['lemon'],R:['cabbage'],guided:true,odd:true,skill:'sub'}].concat(K.makeSet(6,i=>mkCompare(i,false)))},

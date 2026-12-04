@@ -1,5 +1,5 @@
 {
- "v": "202611221139",
+ "v": "202612041105",
  "files": [
   "core/core.css",
   "core/engine.js",
@@ -11,6 +11,7 @@
   "core/park.js",
   "core/houses.js",
   "core/report.js",
+  "core/mix.js",
   "subjects/index.js",
   "subjects/think/pattern.js",
   "subjects/think/balance.js",
