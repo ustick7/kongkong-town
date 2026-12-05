@@ -45,6 +45,14 @@ const SENTS=[['I like apples.','나는 사과를 좋아해요.','🍎'],['I see 
 function mkSay(){const [t,ko,e]=K.pick(SENTS);
   return {type:'say',skill:'t_sent',word:t,prompt:'잘 듣고 문장을 <b>크게 따라 말해요</b>',show:`<span class="big">${e}</span><div class="muted" style="font-size:16px;width:100%">${ko}</div>`,
     talk:{text:t,lang:'en-US'},line:`멋져! ${t}`}}
+/* 글자 보고 소리 내어 읽기: 먼저 들려주지 않아요. 낱말이나 문장을 스스로 읽고, 막히면 🔊(힌트로 쳐요) */
+function mkRead(){const sent=Math.random()<.5;
+  if(sent){const [t,ko,e]=K.pick(SENTS);
+    return {type:'say',skill:'t_read',word:t,prompt:'문장을 보고 <b>소리 내어 읽어요</b>',show:`<span class="big">${e}</span>`,
+      talk:{text:t,lang:'en-US',noAuto:true,read:true},line:`잘 읽었어! ${t} (${ko})`}}
+  const w=K.pick(CVC.concat(W4).filter(has));
+  return {type:'say',skill:'t_read',word:w,prompt:'낱말을 보고 <b>소리 내어 읽어요</b>',show:`<span class="big">${W[w][0]}</span>`,
+    talk:{text:w,lang:'en-US',noAuto:true,read:true},line:`잘 읽었어! ${w}는 ${W[w][1]}!`}}
 /* 이럴 땐 뭐라고 할까? 고르고 나서 말하기 */
 const SIT=[['아침에 친구를 만났어요','🌅','Good morning!'],['잘 자라고 인사해요','🛌','Good night!'],['선물을 받았어요','🎁','Thank you!'],['친구와 헤어져요','👋','Goodbye!'],
  ['친구 발을 밟았어요','😣','I am sorry.'],['처음 만난 친구예요','🤝','Nice to meet you.'],['생일인 친구에게','🎂','Happy birthday!'],['친구가 고맙다고 해요','😊','You are welcome.']];
@@ -79,11 +87,12 @@ K.area('eng',{id:'ewrite',name:'영어 쓰기',desc:'듣고 화면에 써요 ✍
    {id:'e3',name:'세 글자 낱말',desc:'cat, dog, sun',emoji:'🐱',age:7,gen:S(5,()=>mkWord(CVC,'w_cvc'))},{id:'e4',name:'네 글자 낱말',desc:'frog, cake, star',emoji:'🐸',age:8,gen:S(5,()=>mkWord(W4,'w_4'))},
    {id:'e5',name:'다섯 글자 낱말',desc:'apple, tiger',emoji:'🍎',age:9,gen:S(4,()=>mkWord(W5,'w_5'))}]});
 K.area('eng',{id:'etalk',name:'영어 말하기',desc:'콩이가 듣고 확인해요 🎤',emoji:'🎤',color:'#E3F0FF',hello:'Hello! 큰 목소리로 영어로 말해 볼까?',types:{say,quiz},
-  skills:{t_name:'그림 보고 말하기',t_sent:'문장 따라 말하기',t_sit:'상황에 맞는 말'},
+  skills:{t_name:'그림 보고 말하기',t_sent:'문장 따라 말하기',t_sit:'상황에 맞는 말',t_read:'보고 소리 내어 읽기'},
   tip:{t:'틀려도 크게!',b:`<p>설정에 키가 있으면 <b>콩이가 녹음을 두 번 따로 받아 적어서</b> 똑같고 확실할 때만 맞았다고 해요. 잘 안 들리면 다시 말하게 하고, 두 번 안 되면 부모님이 직접 듣고 확인할 수 있어요.</p><div class="say-line">조용한 곳에서 휴대폰을 입 가까이 대고 말해 봐!</div><p>키가 없으면 휴대폰 음성 인식으로 확인해요.</p>`},
   levels:[{id:'k1',name:'그림 보고 말하기',desc:'이건 영어로 뭘까?',emoji:'🖼️',age:7,gen:S(5,()=>mkName(CVC.concat(W4).filter(has)))},
    {id:'k2',name:'문장 따라 말하기',desc:'I like apples.',emoji:'💬',age:7,gen:S(5,mkSay)},
-   {id:'k3',name:'이럴 땐 뭐라고?',desc:'Thank you! Sorry!',emoji:'🙋',age:7,gen:S(5,mkSit)}]});
+   {id:'k3',name:'이럴 땐 뭐라고?',desc:'Thank you! Sorry!',emoji:'🙋',age:7,gen:S(5,mkSit)},
+   {id:'k4',name:'보고 소리 내어 읽기',desc:'글자를 보고 읽어요 📖',emoji:'📖',age:7,gen:S(5,mkRead)}]});
 K.area('eng',{id:'phon',name:'소리 놀이',desc:'라임, 소리 합치기',emoji:'🎶',color:'#E3F6E0',hello:'cat, hat, bat! 소리 놀이 해 볼까?',types:{quiz},
   skills:{p_rhyme:'끝소리 같은 말',p_blend:'소리 합쳐 읽기',p_mid:'가운데 소리'},
   tip:{t:'소리를 가지고 놀아요',b:`<p>영어 읽기는 <b>글자 소리를 합치는 힘</b>에서 시작해요. c, a, t를 하나씩 소리 내고 빠르게 이어 붙이면 cat이 돼요.</p><div class="say-line">c… a… t… 빨리 하면? cat!</div>`},
