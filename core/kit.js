@@ -209,7 +209,7 @@ K.recWav=async(maxMs,onLevel)=>{const st=await navigator.mediaDevices.getUserMed
 /* 콩이(AI)가 녹음을 듣고 확인해요. 정답은 보내지 않고, 두 번 받아 적은 게 같고 확실할 때만 판단해요 */
 function aiHear(sp,lang,finish,play){let tries=0,busy=false,ctl=null;const $$=K.$;
   const m0=$$('#mic'),mb='<button class="mic" id="mic" aria-label="말하기">🎤</button>';if(m0)m0.outerHTML=mb;else $$('#sl').insertAdjacentHTML('afterend',mb);$$('#sr2').innerHTML='';
-  $$('#hd').textContent='🎤를 누르고 크게 말한 다음, ⏹를 눌러요';K.say(sp.noAuto?'이건 영어로 뭘까? 🎤를 누르고 말해 봐!':K.talk('sayask'));
+  $$('#hd').textContent='🎤를 누르고 크게 말한 다음, ⏹를 눌러요';K.say(sp.read?'글자를 보고 🎤를 누른 다음 소리 내어 읽어 봐!':sp.noAuto?'이건 영어로 뭘까? 🎤를 누르고 말해 봐!':K.talk('sayask'));
   const giveUp=()=>{$$('#sr2').innerHTML='<button class="btn green" id="pok">👪 부모님: 잘 말했어요</button><button class="btn ghost" id="psk">다음에 할게요</button>';
     $$('#pok').onclick=()=>K.parentCheck(()=>finish('parent'));$$('#psk').onclick=()=>finish('skip')};
   const again=msg=>{tries++;K.sfx.soft();$$('#hd').innerHTML=msg;if(tries>=2)giveUp()};
@@ -228,13 +228,13 @@ function aiHear(sp,lang,finish,play){let tries=0,busy=false,ctl=null;const $$=K.
     again('콩이가 확실히 못 알아들었어. 조용한 곳에서 한 번 더 크게!')}}
 K.speakPanel=(sp,G,done)=>{const acts=K.$('#acts');if(!acts){done();return}const lang=sp.lang||'en-US';let tries=0,busy=false;
   const finish=res=>{if(sp.own){G.P.sp=res;done(res);return}K.logSpeak&&K.logSpeak(res);done(res)};
-  acts.innerHTML=`<div class="speak"><div style="font-size:16px">${sp.noAuto?'🗣️ 영어로 <b>소리 내어</b> 말해 봐! 모르면 🔊':'🗣️ 이제 <b>소리 내어</b> 따라 말해 봐!'}</div><div class="tw ${lang.startsWith('ko')?'ko':''}">${sp.hide||sp.show||sp.text}</div>
+  acts.innerHTML=`<div class="speak"><div style="font-size:16px">${sp.read?'📖 글자를 보고 <b>소리 내어</b> 읽어 봐! 모르면 🔊':sp.noAuto?'🗣️ 영어로 <b>소리 내어</b> 말해 봐! 모르면 🔊':'🗣️ 이제 <b>소리 내어</b> 따라 말해 봐!'}</div><div class="tw ${lang.startsWith('ko')?'ko':''}">${sp.hide||sp.show||sp.text}</div>
     <div class="row" style="align-items:center"><button class="listen" id="sl" style="width:64px;height:64px;font-size:28px" aria-label="듣기">🔊</button>${SR?'<button class="mic" id="mic" aria-label="말하기">🎤</button>':''}</div>
     <div class="heard" id="hd">${SR?'🎤를 누르고 크게 말해 봐':'잘 듣고 크게 따라 말해 봐'}</div><div class="row" id="sr2">${SR?'':'<button class="btn green" id="said" disabled>🗣️ 크게 따라 말했어요</button>'}</div></div>`;
   const play=()=>K.speakLang(sp.text,lang,.8);K.$('#sl').onclick=()=>{if(sp.noAuto&&G&&G.P&&!G.P.usedHint){G.P.usedHint=true;const tw=acts.querySelector('.tw');if(tw)tw.textContent=sp.text}play()};if(!sp.noAuto)K.later(play,300);
   if(K.hearOn&&K.hearOn()&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)){aiHear(sp,lang,finish,play);return}
   if(!SR){K.later(()=>{const b=K.$('#said');if(b)b.disabled=false},2200);K.$('#said').onclick=()=>finish('self');K.say(K.talk('sayask'));return}
-  K.say('잘 듣고 🎤를 누른 다음 크게 따라 말해 봐!');
+  K.say(sp.read?'글자를 보고 🎤를 누른 다음 소리 내어 읽어 봐!':'잘 듣고 🎤를 누른 다음 크게 따라 말해 봐!');
   const giveUp=()=>{K.$('#sr2').innerHTML='<button class="btn green" id="pok">👪 부모님: 잘 말했어요</button><button class="btn ghost" id="psk">다음에 할게요</button>';
     K.$('#pok').onclick=()=>K.parentCheck(()=>finish('parent'));K.$('#psk').onclick=()=>finish('skip')};
   K.$('#mic').onclick=()=>{if(busy)return;busy=true;let r;try{r=new SR()}catch(e){giveUp();return}r.lang=lang;r.interimResults=false;r.maxAlternatives=5;
