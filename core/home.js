@@ -4,7 +4,7 @@
 const $=K.$,$$=K.$$;
 K.css(`
 .hud{display:flex;align-items:center;gap:8px}
-.hud .beans{background:var(--paper);border-radius:999px;padding:8px 14px;font-size:19px;box-shadow:0 4px 0 var(--line);display:inline-flex;gap:6px;align-items:center}
+.hud .beans{background:var(--paper);background-image:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,0) 60%);border-radius:999px;padding:8px 14px;font-size:19px;box-shadow:0 4px 0 var(--line),inset 0 0 0 2px var(--line);display:inline-flex;gap:6px;align-items:center}
 .hud .grow{flex:1}
 .missions{display:flex;flex-direction:column;gap:10px}
 .mission{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:20px;padding:12px 14px;box-shadow:0 5px 0 var(--line);font-size:21px}
