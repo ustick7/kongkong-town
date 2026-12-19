@@ -8,12 +8,16 @@ const chip=d=>({v:d,html:`<span class="ko" style="font-size:18px">${d}</span>`})
 const dayOpts=a=>K.shuffle([a].concat(K.pickN(DAY.filter(x=>x!==a),3))).map(chip);
 const week=hi=>`<div style="display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;width:min(330px,100%);margin:0 auto">${DAY.map((d,i)=>`<span style="flex:1 1 0;min-width:0;padding:8px 0;border-radius:10px;text-align:center;font-family:var(--f-disp);font-size:17px;background:${i===hi?'#FFD66B':'#FFFBF3'};color:${DC[i]};${i===hi?'box-shadow:0 0 0 3px #E8A200':''}">${d[0]}</span>`).join('')}</div>`;
 
-function mkNext(){const i=K.ri(0,6);const after=Math.random()<.6;const a=DAY[(i+(after?1:6))%7];
+/* 두 요일 사이: 월요일과 수요일 사이는? */
+function mkBetweenDay(){const i=K.ri(0,6),a=DAY[(i+1)%7],b=DAY[(i+2)%7];
+  return {type:'quiz',skill:'dayseq',prompt:`<b>${DAY[i]}</b>과 <b>${b}</b> 사이에 있는 요일은?`,show:week(-1),frame:[0],ans:[a],opts:dayOpts(a),
+    hints:['일, 월, 화, 수, 목, 금, 토! 차례로 불러 봐.',`${DAY[i]} 바로 다음 요일이야.`],line:`맞아! ${DAY[i]}, ${a}, ${b}!`}}
+function mkNext(){if(Math.random()<.3)return mkBetweenDay();const i=K.ri(0,6);const after=Math.random()<.6;const a=DAY[(i+(after?1:6))%7];
   return {type:'quiz',skill:'dayseq',prompt:`<b>${DAY[i]}</b> ${after?'다음':'앞'}은 무슨 요일일까요?`,show:week(-1),frame:[0],ans:[a],opts:dayOpts(a),
     hints:['일, 월, 화, 수, 목, 금, 토! 노래처럼 불러 봐. 토요일 다음은 다시 일요일이야.',`위의 요일 줄에서 <b>${DAY[i][0]}</b>를 찾고 ${after?'오른쪽':'왼쪽'} 옆을 봐.`],line:`맞아! ${DAY[i]} ${after?'다음은':'앞은'} ${a}!`}}
-function mkYT(){const i=K.ri(0,6);const ask=K.pick(['어제','내일','모레']);const d={어제:6,내일:1,모레:2}[ask];const a=DAY[(i+d)%7];
+function mkYT(){const i=K.ri(0,6);const ask=K.pick(['어제','내일','모레','그저께']);const d={어제:6,내일:1,모레:2,그저께:5}[ask];const a=DAY[(i+d)%7];
   return {type:'quiz',skill:'ytd',prompt:`오늘이 <b>${DAY[i]}</b>이면 <b>${ask}</b>는 무슨 요일일까요?`,show:week(i),frame:[0],ans:[a],opts:dayOpts(a),
-    hints:[ask==='어제'?'어제는 오늘보다 <b>하루 전</b>이야.':ask==='내일'?'내일은 오늘보다 <b>하루 뒤</b>야.':'모레는 내일의 다음 날, <b>이틀 뒤</b>야.','노란 칸이 오늘이야. 거기서 손가락으로 움직여 봐.'],
+    hints:[ask==='그저께'?'그저께는 어제의 전날, <b>이틀 전</b>이야.':ask==='어제'?'어제는 오늘보다 <b>하루 전</b>이야.':ask==='내일'?'내일은 오늘보다 <b>하루 뒤</b>야.':'모레는 내일의 다음 날, <b>이틀 뒤</b>야.','노란 칸이 오늘이야. 거기서 손가락으로 움직여 봐.'],
     line:`맞아! 오늘이 ${DAY[i]}이면 ${ask}는 ${a}!`}}
 
 const SEA={봄:['🌸','🌷','🐝','🦋','🌱'],여름:['🍉','🏖️','🌻','🌞','🍦'],가을:['🍂','🍁','🌰','🍎','🌾'],겨울:['⛄','🧤','🎄','❄️','🧣']};
@@ -25,10 +29,10 @@ function mkSeason(){const s=K.pick(SK);const pics=K.pickN(SEA[s],3);
 function mkSeasonNext(){const i=K.ri(0,3);const a=SK[(i+1)%4];
   return {type:'quiz',skill:'season2',prompt:`<b>${SK[i]}</b> 다음에 오는 계절은?`,show:`<span class="big">${SEA[SK[i]][0]}</span>`,frame:[0],ans:[a],opts:SK.map(seaChip),
     hints:['봄 → 여름 → 가을 → 겨울, 그리고 다시 봄!','계절은 동그라미처럼 돌고 돌아.'],line:`맞아! ${SK[i]} 다음은 ${a}!`}}
-function mkMonth(){const m=K.ri(1,12);const a=m%12+1;const pool=[];for(let i=1;i<=12;i++)if(i!==a&&Math.abs(i-a)<=3)pool.push(i);
-  return {type:'quiz',skill:'month',prompt:`<b>${m}월</b> 다음 달은 몇 월일까요?`,frame:[0,'<span class="op">월</span>'],ans:[a],nums:true,
+function mkMonth(){const m=K.ri(1,12),k=K.pick(['next','next','prev','next2']);const a=k==='next'?m%12+1:k==='prev'?(m+10)%12+1:(m+1)%12+1;const pool=[];for(let i=1;i<=12;i++)if(i!==a&&Math.abs(i-a)<=3)pool.push(i);
+  return {type:'quiz',skill:'month',prompt:k==='next'?`<b>${m}월</b> 다음 달은 몇 월일까요?`:k==='prev'?`<b>${m}월</b> 바로 앞의 달은 몇 월일까요?`:`<b>${m}월</b>에서 두 달이 지나면 몇 월일까요?`,ask:k,frame:[0,'<span class="op">월</span>'],ans:[a],nums:true,
     opts:K.shuffle([a].concat(K.pickN(pool,3))).sort((x,y)=>x-y).map(x=>({v:x,html:K.numHtml(x)})),
-    hints:['1월부터 12월까지 있어. 차례로 세어 봐.',m===12?'12월이 끝나면 새해! 다시 처음으로 돌아가.':`${m} 다음 수는?`],line:`맞아! ${m}월 다음은 ${a}월!`}}
+    hints:['1월부터 12월까지 있어. 차례로 세어 봐.',k==='prev'?(m===1?'1월 앞은 지난해의 마지막 달이야.':`${m} 바로 앞의 수는?`):m>=11?'12월이 끝나면 새해! 다시 1월로 돌아가.':k==='next'?`${m} 다음 수는?`:`${m}에서 하나, 둘 세어 가 봐.`],line:`맞아! ${a}월!`}}
 /* 달력 읽기 */
 function cal(start,days,hi){let h=DAY.map((d,i)=>`<b style="color:${DC[i]};font-size:14px">${d[0]}</b>`).join('');
   for(let i=0;i<start;i++)h+='<i></i>';

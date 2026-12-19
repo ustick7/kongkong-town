@@ -25,10 +25,15 @@ const coin=v=>`<span class="coin c${v}">${v>=1000?v.toLocaleString():v}</span>`;
 const coinsHtml=list=>`<div class="coins">${list.sort((a,b)=>b-a).map(coin).join('')}</div>`;
 const amt=n=>({v:n,html:`<span class="ko" style="font-size:24px">${won(n)}</span>`});
 const amtOpts=(ans,step,k=4)=>{const s=new Set([ans]);let t=0;while(s.size<k&&t++<50){const d=K.pick([-2,-1,1,2])*step;if(ans+d>0)s.add(ans+d)}return K.shuffle([...s]).map(amt)};
-const ITEMS=[['🍬','사탕'],['🍭','막대사탕'],['🍪','쿠키'],['🧃','주스'],['✏️','연필'],['🎈','풍선'],['🍦','아이스크림'],['🥛','우유'],['🍙','주먹밥'],['📒','공책'],['🧸','곰 인형'],['🚗','장난감 차'],['🍞','빵'],['🧩','퍼즐'],['🖍️','크레파스']];
+const ITEMS=[['🍬','사탕'],['🍭','막대사탕'],['🍪','쿠키'],['🧃','주스'],['✏️','연필'],['🎈','풍선'],['🍦','아이스크림'],['🥛','우유'],['🍙','주먹밥'],['📒','공책'],['🧸','곰 인형'],['🚗','장난감 차'],['🍞','빵'],['🧩','퍼즐'],['🖍️','크레파스'],['🍩','도넛'],['🧁','컵케이크'],['🍫','초콜릿'],['🪀','요요'],['🧽','지우개'],['📏','자'],['🍓','딸기'],['🍌','바나나'],['🪁','연'],['⚽','공'],['🎀','머리핀'],['🧦','양말'],['🍡','떡꼬치'],['🫧','비눗방울'],['🦖','공룡 인형']];
 
 /* 동전 세기 */
-function mkCount(kind){const set={c10:[10],c50:[10,50],c100:[10,50,100],c500:[100,500,50,10]}[kind];const n=K.ri(3,kind==='c10'?7:6);
+/* 10원짜리로 100원 만들기: 몇 개 더? */
+function mkTo100(){const n=K.ri(1,9),need=10-n;const pool=[];for(let i=1;i<=9;i++)if(i!==need&&Math.abs(i-need)<=3)pool.push(i);
+  return {type:'quiz',skill:'c10',prompt:'100원이 되려면 10원짜리가 <b>몇 개 더</b> 필요할까요?',show:coinsHtml(Array(n).fill(10)),showSm:true,frame:[0,'<span class="op">개</span>'],ans:[need],nums:true,
+    opts:K.shuffle([need].concat(K.pickN(pool,3))).sort((a,b)=>a-b).map(x=>({v:x,html:K.numHtml(x)})),
+    hints:['10원짜리 <b>10개</b>가 100원이야.',`지금 ${n}개 있어. 10개가 되려면 몇 개 더?`],line:`맞아! 10원 ${n}개에 ${need}개를 더하면 100원!`}}
+function mkCount(kind){if(kind==='c10'&&Math.random()<.35)return mkTo100();const set={c10:[10],c50:[10,50],c100:[10,50,100],c500:[100,500,50,10]}[kind];const n=K.ri(kind==='c10'?2:3,kind==='c10'?10:kind==='c50'?7:6);
   const list=Array.from({length:n},()=>K.pick(set));const tot=list.reduce((a,b)=>a+b,0);
   return {type:'quiz',skill:kind,prompt:'동전은 모두 얼마일까요?',show:coinsHtml(list),showSm:true,frame:[0],ans:[tot],opts:amtOpts(tot,kind==='c500'?100:10),wide:true,
     hints:['<b>큰 동전</b>부터 세어 봐. 같은 동전끼리 묶으면 쉬워!',kind==='c10'?'10원짜리는 10, 20, 30… 하고 <b>10씩 뛰어</b> 세어.':'100원짜리는 100씩, 50원짜리는 50씩, 10원짜리는 10씩 이어서 세어 봐.'],
@@ -66,8 +71,8 @@ function mkChange(kind){const it=K.pick(ITEMS);let give,price;if(kind==='ch1'){g
     why:g=>g[0]===price?'그건 물건값이야! 돌려받는 돈을 찾아야 해.':''}}
 
 /* 필요한 것 / 갖고 싶은 것 */
-const NEED=[['💧','물'],['🍚','밥'],['🪥','칫솔'],['👕','옷'],['💊','약'],['🧼','비누'],['👟','신발'],['🛏️','이불'],['📒','공책'],['🥛','우유']];
-const WANT=[['🧸','인형'],['🎮','게임기'],['🍭','사탕'],['🎈','풍선'],['🤖','로봇 장난감'],['🍦','아이스크림'],['🦄','스티커'],['🪀','요요'],['🎠','놀이공원'],['🍫','초콜릿']];
+const NEED=[['💧','물'],['🍚','밥'],['🪥','칫솔'],['👕','옷'],['💊','약'],['🧼','비누'],['👟','신발'],['🛏️','이불'],['📒','공책'],['🥛','우유'],['🧥','겨울 외투'],['☂️','비 오는 날 우산'],['✏️','연필'],['🧻','휴지'],['🥕','채소'],['🎒','책가방'],['🧦','양말'],['🍎','과일'],['😷','마스크'],['🪣','양동이']];
+const WANT=[['🧸','인형'],['🎮','게임기'],['🍭','사탕'],['🎈','풍선'],['🤖','로봇 장난감'],['🍦','아이스크림'],['🦄','스티커'],['🪀','요요'],['🎠','놀이공원'],['🍫','초콜릿'],['🎮','새 게임'],['🧁','컵케이크'],['🪅','장식품'],['🦖','공룡 피규어'],['💍','반짝이 반지'],['🎆','불꽃놀이'],['🍬','젤리'],['🛹','스케이트보드'],['🎁','깜짝 선물'],['🧃','탄산음료']];
 function mkNeed(){const items=K.pickN(NEED,3).map(x=>({v:x[1],html:x[0],label:x[1],bin:0})).concat(K.pickN(WANT,3).map(x=>({v:x[1],html:x[0],label:x[1],bin:1})));
   return {type:'sort',skill:'need',prompt:'꼭 <b>필요한 것</b>과 <b>갖고 싶은 것</b>으로 나눠요',bins:['꼭 필요해요 ✅','갖고 싶어요 💭'],items:K.shuffle(items),
     hints:['이게 <b>없으면</b> 생활하기 힘들까? 그러면 꼭 필요한 거야.','없어도 괜찮지만 있으면 신나는 건 갖고 싶은 거야.'],line:'잘 나눴어! 돈은 꼭 필요한 것부터 쓰는 거야.'}}

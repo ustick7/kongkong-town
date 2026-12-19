@@ -58,8 +58,43 @@ K.opts=(ans,pool,n=3)=>K.shuffle([ans].concat(K.pickN(pool.filter(x=>String(x)!=
 K.ANSKEY={};
 K.ansKey=p=>{if(!p)return '';const f=K.ANSKEY[p.type];if(f)try{return String(f(p))}catch(e){}
   if(p.ans!=null)return JSON.stringify(p.ans);if(p.tilt!=null)return String(p.tilt);if(p.word)return p.word;return ''};
-K.makeSet=(n,fn,guidedFirst)=>{const out=[];for(let i=0;i<n;i++){let p=fn(i);const prev=out[i-1]&&K.ansKey(out[i-1]);
-    for(let t=0;t<25&&prev&&K.ansKey(p)===prev;t++)p=fn(i);if(guidedFirst&&i===0)p.guided=true;out.push(p)}return out};
+/* 문제 얼굴(서명): 보기 순서·말풍선·그림 이모지는 빼고 '무엇을 묻는지'만 남겨요. 같은 서명이면 같은 문제로 봐요 */
+const SIG_SKIP={opts:1,hints:1,line:1,say:1,why:1,guided:1,onShow:1,_sig:1,_lk:1,tray:1,choices:1};
+const EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu;
+K.SIGKEY={};
+/* 서명은 짧은 해시로 저장해요 (기기 저장 공간을 아껴요) */
+const hash=str=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(36)+(h1>>>0).toString(36)};
+K.probSig=p=>{const r=rawSig(p);return r?hash(r):''};
+function rawSig(p){if(!p)return '';if(p.sig!=null)return String(p.sig);const f=K.SIGKEY[p.type];if(f)try{return p.type+':'+f(p)}catch(e){}
+  let j='';try{j=JSON.stringify(p,(k,v)=>SIG_SKIP[k]||typeof v==='function'?undefined:v)}catch(e){return Math.random()+''}
+  /* 답이 수인 문제는 그림(이모지)만 다른 것(사과 3개·별 3개)을 같은 문제로 봐요. 그림을 고르는 문제는 그림이 곧 문제라서 남겨요 */
+  const a=[].concat(p.ans==null?[]:p.ans);
+  return a.length&&a.every(x=>typeof x==='number'||/^-?\d+$/.test(String(x)))?j.replace(EMO,'').replace(/<[^>]+>/g,''):j}
+/* 고르는 것들의 순서만 섞인 나누기 문제는 같은 문제예요 */
+K.SIGKEY.sort=p=>p.prompt+'|'+(p.items||[]).map(x=>x.v+'>'+x.bin).sort().join(',');
+/* 푼 문제 기록: 단계마다 서명 → 마지막으로 본 날. 오늘·어제 본 문제는 되도록 다시 안 나와요 */
+K.today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
+const SEEN_DAYS=60,SEEN_MAX=250;
+K.seenOf=lk=>{const S=K.S.seen||(K.S.seen={});return S[lk]||(S[lk]={})};
+K.markSeen=p=>{if(!p||!p._lk||!p._sig||p.guided)return;const m=K.seenOf(p._lk),d=K.today();if(m[p._sig]===d)return;m[p._sig]=d;
+  const ks=Object.keys(m);if(ks.length>SEEN_MAX){ks.sort((a,b)=>m[a]-m[b]).slice(0,ks.length-SEEN_MAX).forEach(k=>delete m[k])}K.save()};
+K.pruneSeen=()=>{const S=K.S.seen;if(!S)return;const cut=K.today()-SEEN_DAYS;for(const lk in S){const m=S[lk];for(const k in m)if(m[k]<cut)delete m[k];if(!Object.keys(m).length)delete S[lk]}};
+/* 문제 묶음 만들기: 첫 문제는 같이 하는 연습, 나머지는 매번 새로
+   - 한 묶음 안에서 같은 문제는 절대 두 번 안 나와요
+   - 전에 본 적 없는 문제를 먼저 고르고, 다 본 단계면 가장 오래전에 본 문제를 골라요
+   - 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같은 것도 피해요 */
+K.genLevel=null;
+K.makeSet=(n,fn,guidedFirst)=>{const out=[],used=new Set(),lk=K.genLevel,seen=lk?K.seenOf(lk):{};const tries=lk?60:30;
+  for(let i=0;i<n;i++){const prev=out[i-1]&&K.ansKey(out[i-1]);let best=null,bs=Infinity;
+    for(let t=0;t<tries;t++){let p;try{p=fn(i)}catch(e){if(t>=tries-1&&!best)throw e;continue}if(!p)continue;
+      const sg=K.probSig(p);const last=seen[sg];
+      /* 점수: 낮을수록 좋아요. 이번 묶음에 있음 1e9, 앞 문제와 답이 같음 +1e6, 본 날이 최근일수록 큼 */
+      const sc=(used.has(sg)?1e9:0)+(prev&&K.ansKey(p)===prev?1e6:0)+(last==null?0:last+1-(K.today()-SEEN_DAYS));
+      if(sc<bs){bs=sc;best=p;best._sig=sg}if(sc===0)break}
+    if(guidedFirst&&i===0)best.guided=true;if(lk)best._lk=lk;used.add(best._sig);out.push(best)}
+  return out};
 K.el=(html)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 
 /* ---------- 소리 ---------- */
@@ -217,7 +252,8 @@ K.views.free=a=>{const l=K.ctx.level;a.innerHTML=`<div class="screen">${K.topbar
    답하는 방식: 스티커를 칸에 자유롭게 놓고 바꾸고 빼다가, "다 했어요"를 눌러야 채점해요.
    힌트는 생각하는 방법만 알려 주고 답은 알려 주지 않아요. 힌트를 쓰면 별이 줄어요.
    기록: solo 혼자 맞힘 / hint 힌트 보고 맞힘 / retry 다시 해서 맞힘 / hintretry 힌트+다시 / practice 같이 한 연습 / fail 못 풀고 나감 */
-K.levelProbs=l=>typeof l.gen==='function'?l.gen():l.probs;
+K.levelKey=l=>`${l.area.subject.id}/${l.area.id}/${l.id}`;
+K.levelProbs=l=>{if(typeof l.gen!=='function')return l.probs;K.pruneSeen();K.genLevel=K.levelKey(l);try{return l.gen()}finally{K.genLevel=null}};
 K.hasProbs=l=>!!(l.probs||l.gen);
 K.play=(l,o={})=>K.go('play',Object.assign({level:l,probs:K.levelProbs(l),pi:0,score:[],pend:0,retry:false,retryOf:null},o));
 K.views.play=a=>{
@@ -225,7 +261,7 @@ K.views.play=a=>{
   const dots=probs.map((_,i)=>`<i class="${i<K.ctx.pi?'done':i===K.ctx.pi?'on':''}"></i>`).join('');
   a.innerHTML=`<div class="screen play">${K.topbar(`${ar.name} · ${l.name}<div class="dots">${dots}</div>`,ar.tip?`<button class="icon-btn" data-a="tip" aria-label="부모님 팁">👪</button>`:'')}
    ${K.buddyRow()}<div class="board" id="board"></div><div class="tray" id="tray"></div><div class="actions" id="acts"></div></div>`;
-  const G=makeG(p);
+  K.markSeen(p);const G=makeG(p);
   const fn=ar.types[p.type];if(!fn)throw new Error('문제 종류 없음: '+p.type);fn(p,G);
 };
 const ENC=['다시 한 번 살펴볼까? 고칠 곳을 고치고 <b>다 했어요</b>를 눌러 줘.','아깝다! 천천히 다시 생각해 보자. 💡 힌트도 있어.','괜찮아, 틀리면서 똑똑해지는 거야! 다시 해 볼까?'];

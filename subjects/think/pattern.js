@@ -88,6 +88,9 @@ function turn(p,G){
 const UNITS2=[['apple','banana'],['star','heart'],['red','blue'],['dog','cat'],['sun','moon'],['car','bus'],['flower','leaf'],['fish','frog']];
 const UNITS3=[['red','blue','yellow'],['dog','cat','cat'],['sun','moon','moon'],['apple','apple','grape'],['car','bus','ball'],['star','star','heart'],['chick','pig','rabbit'],['flower','leaf','leaf']];
 const POOL=['apple','banana','grape','star','heart','red','blue','yellow','green','dog','cat','sun','moon','car','bus','ball','flower','leaf','fish','frog','chick','pig','rabbit'];
+/* 묶음을 매번 새로 만들어요: AB, ABC, ABB, AAB, ABA 꼴 */
+const mkU2=()=>Math.random()<.3?K.pick(UNITS2):K.pickN(POOL,2);
+const mkU3=()=>{if(Math.random()<.2)return K.pick(UNITS3);const [a,b,c]=K.pickN(POOL,3);return K.pick([[a,b,c],[a,b,b],[a,a,b],[a,b,a]])};
 function mkRepeat(unit,len,blanks,say){const full=Array.from({length:len},(_,i)=>unit[i%unit.length]);const set=[...new Set(unit)];
   const extra=K.pickN(POOL.filter(x=>!set.includes(x)),Math.max(1,3-set.length));
   return {type:'repeat',full,seq:full.map((k,i)=>blanks.includes(i)?'?':k),unit:unit.length,opts:K.shuffle(set.concat(extra)),say}}
@@ -111,9 +114,9 @@ K.area('think',{id:'pattern',name:'규칙 찾기',desc:'반복되는 묶음과 �
 <div class="say-line">빈칸은 앞 묶음의 몇 번째랑 같은 자리야?</div>
 <p>늘어나는 규칙은 칸마다 개수를 세어 숫자를 적고, 숫자 사이에 "+1"을 써 보게 하세요. 무당벌레 규칙은 손가락으로 직접 따라 돌려 보면 금방 알아요.</p>`},
   levels:[
-   {id:'l1',name:'반복 기차',desc:'같은 묶음이 되풀이돼요',emoji:'🍎🍌🍎🍌',gen:()=>K.makeSet(6,i=>{const u=K.pick(i<3?UNITS2:UNITS3);const len=i<3?7:9;
+   {id:'l1',name:'반복 기차',desc:'같은 묶음이 되풀이돼요',emoji:'🍎🍌🍎🍌',gen:()=>K.makeSet(6,i=>{const u=i<3?mkU2():mkU3();const len=i<3?7:9;
      const bl=i<4?[len-1]:i===4?[len-2,len-1]:[K.ri(2,len-3),len-1];return Object.assign(mkRepeat(u,len,bl,bl.length>1?'빈칸이 두 개야! 앞뒤를 잘 봐.':''),{skill:'rep'})},true)},
-   {id:'l2',name:'긴 반복 기차',desc:'묶음이 길어져요',emoji:'🔴🔵🟡',gen:()=>K.makeSet(6,i=>{const u=i<3?K.pick(UNITS3):K.shuffle(K.pick(UNITS3)).concat(K.pick(POOL));const len=u.length*3;
+   {id:'l2',name:'긴 반복 기차',desc:'묶음이 길어져요',emoji:'🔴🔵🟡',gen:()=>K.makeSet(6,i=>{const u=i<3?mkU3():K.shuffle(mkU3()).concat(K.pick(POOL));const len=u.length*3;
      const bl=[K.ri(u.length,len-2),len-1];return Object.assign(mkRepeat(u,len,bl),{skill:'rep'})})},
    {id:'l3',name:'늘었다 줄었다',desc:'몇 개씩 변하는지 찾아요',emoji:'🍓➜🍓🍓',gen:()=>K.makeSet(6,i=>Object.assign(mkGrow(i),{skill:'grow'}))},
    {id:'l4',name:'빙글빙글 무당벌레',desc:'움직이는 자리 규칙',emoji:'🐞',gen:()=>K.makeSet(6,i=>Object.assign(mkTurn(i),{skill:'turn'}))}

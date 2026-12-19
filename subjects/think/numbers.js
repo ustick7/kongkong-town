@@ -125,6 +125,6 @@ K.area('think',{id:'numbers',name:'가르기·모으기',desc:'수를 나누고 
   levels:[
    {id:'l1',name:'바구니에 모으기',desc:'두 접시를 모으면 몇 개?',emoji:'🍬+🍬',gen:()=>K.makeSet(6,i=>{const a=K.ri(1,i<3?4:6),b=K.ri(1,Math.min(i<3?4:6,10-a));return {type:'join',item:K.pick(ITM),a,b,skill:'join'}},true)},
    {id:'l2',name:'보자기 속 가르기',desc:'숨은 개수를 찾아요',emoji:'🎁',gen:()=>K.makeSet(6,i=>{const total=K.ri(i<3?4:6,i<3?7:10),left=K.ri(1,total-1);return {type:'split',item:K.pick(ITM),total,left,skill:'split'}},true)},
-   {id:'l3',name:'모든 방법 찾기',desc:'빠짐없이 나눠 봐요',emoji:'📝',gen:()=>K.makeSet(3,i=>({type:'ways',item:K.pick(ITM),total:[4,5,6][i],skill:'ways'}),true)}
+   {id:'l3',name:'모든 방법 찾기',desc:'빠짐없이 나눠 봐요',emoji:'📝',gen:()=>{const ts=K.pickN([3,4,5,6],3).sort((a,b)=>a-b);return K.makeSet(3,i=>({type:'ways',item:K.pick(ITM),total:ts[i],skill:'ways'}),true)}}
   ]});
 })();

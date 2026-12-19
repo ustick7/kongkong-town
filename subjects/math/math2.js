@@ -48,6 +48,9 @@ const SUB=[
 ];
 const CMP=[
  ['🍎','🍌','사과','바나나','개'],['🐶','🐱','강아지','고양이','마리'],['🚗','🚌','자동차','버스','대'],['🌷','🌻','튤립','해바라기','송이'],['🍪','🍩','쿠키','도넛','개'],
+ ['🐰','🐻','토끼','곰','마리'],['🍓','🍇','딸기','포도','개'],['⚽','🏀','축구공','농구공','개'],['🐟','🐢','물고기','거북','마리'],['🚲','🛴','자전거','킥보드','대'],
+ ['🐤','🐧','병아리','펭귄','마리'],['🥕','🍅','당근','토마토','개'],['🍬','🍭','사탕','막대사탕','개'],['🦋','🐝','나비','꿀벌','마리'],['🧦','👟','양말','운동화','짝'],
+ ['🌲','🌳','소나무','은행나무','그루'],['🐮','🐷','소','돼지','마리'],['✏️','🖍️','연필','크레파스','자루'],['🎈','🎁','풍선','선물','개'],['🍦','🍰','아이스크림','케이크','개'],
 ];
 const fill=(s,a,b)=>s.replace('{a}',`<b>${a}</b>`).replace('{b}',`<b>${b}</b>`);
 const plain=s=>s.replace(/<[^>]+>/g,'');
@@ -69,9 +72,17 @@ function mkStory(kind){
     why:g=>g[0]===a+b?'모두 더했구나! 얼마나 <b>더 많은지</b>는 차이를 봐야 해.':g[0]===Math.max(a,b)?'더 많은 쪽 전체를 셌어. 짝이 없는 것만 세어 봐.':''}}
 
 /* ---------- 묶어 세기 ---------- */
-const GE=['🍒','👟','🧦','🍡','🐞','🌸','🖐️','🍇'];
-function mkGroup(by){const g=by===2?K.ri(3,8):by===5?K.ri(2,6):K.ri(2,5);const e=K.pick(GE);const tot=g*by;
-  const ask=Math.random()<.5&&by!==10?'groups':'total';
+const GE=['🍒','👟','🧦','🍡','🐞','🌸','🖐️','🍇','🍓','⭐','🍬','🐟','🌰','🥚','🍪','🐤'];
+/* 낱개도 함께: 10씩 3묶음과 낱개 4개 → 34 */
+function mkGroupLoose(by,g,e){const x=K.ri(1,by-1),tot=g*by+x;
+  return {type:'quiz',skill:'g'+by,prompt:`${by}개씩 <b>${g}묶음</b>과 낱개 <b>${x}개</b>가 있어요. 모두 몇 개일까요?`,
+    show:`<div class="grp">${Array.from({length:g},()=>`<span${by===10?' style="max-width:120px"':''}>${e.repeat(by)}</span>`).join('')}<span style="border-style:solid;border-color:var(--line)">${e.repeat(x)}</span></div>`,
+    frame:[0,'<span class="op">개</span>'],ans:[tot],opts:K.opts(tot,[tot-1,tot+1,tot-by,tot+by,g*by,g+x].filter(v=>v>0&&v!==tot),4).sort((a,b)=>a-b).map(num),nums:true,
+    hints:[`먼저 묶음을 ${by}씩 세어 봐: ${Array.from({length:Math.min(g,3)},(_,i)=>(i+1)*by).join(', ')}…`,`묶음이 모두 ${g*by}개야. 거기에 낱개 ${x}개를 이어서 세어 봐!`],
+    line:`맞아! ${g*by}하고 ${x}, 모두 ${tot}개!`,why:v=>v[0]===g+x?'묶음도 한 개로 셌구나! 묶음 하나에는 '+by+'개가 들어 있어.':v[0]===g*by?'낱개를 빠뜨렸어!':''}}
+function mkGroup(by){const g=by===2?K.ri(2,10):by===5?K.ri(2,10):K.ri(2,9);const e=K.pick(GE);const tot=g*by;
+  if(Math.random()<(by===10?.45:.3))return mkGroupLoose(by,g,e);
+  const ask=Math.random()<(by===10?.3:.5)?'groups':'total';
   const show=by===10?`<div class="grp">${Array.from({length:g},()=>`<span style="max-width:120px">${e.repeat(10)}</span>`).join('')}</div>`:`<div class="grp">${Array.from({length:g},()=>`<span>${e.repeat(by)}</span>`).join('')}</div>`;
   if(ask==='groups')return {type:'quiz',skill:'g'+by,prompt:`${by}개씩 묶었어요. <b>몇 묶음</b>일까요?`,show,frame:[0,'<span class="op">묶음</span>'],ans:[g],opts:near(g,1,12),nums:true,
     hints:['점선 동그라미 하나가 한 묶음이야. 동그라미만 세어 봐!','묶음 안의 개수가 아니라 <b>묶음의 수</b>를 세는 거야.'],line:`맞아! ${by}개씩 ${g}묶음!`,why:g2=>g2[0]===tot?'전체 개수를 셌구나! 묶음이 몇 개인지 세어 봐.':''};
@@ -86,7 +97,7 @@ function mkSign(hi){const a=K.ri(1,hi);let b=Math.random()<.15?a:K.ri(1,hi);cons
   return {type:'quiz',skill:'sign',prompt:'두 수를 비교해서 &gt;, &lt;, = 중 알맞은 것을 놓아요',frame:[`<span class="cmpbox">${a}</span>`,0,`<span class="cmpbox">${b}</span>`],ans:[s],opts:SIGN,
     hints:['🐊 악어 입은 배고파서 <b>큰 수 쪽</b>으로 크게 벌려!','두 수가 똑같으면 = 를 놓아.'],line:`맞아! ${a} ${s==='>'?'&gt;':s==='<'?'&lt;':'='} ${b}`,
     why:g=>g[0]&&g[0]!=='='&&s!=='='?'방향이 반대야! 벌린 입이 큰 수를 향해야 해.':''}}
-function mkBetween(){const a=K.ri(1,17);const b=a+2;return {type:'quiz',skill:'between',prompt:`<b>${a}</b>와 <b>${b}</b> 사이에 있는 수는?`,frame:[`<span class="cmpbox">${a}</span>`,0,`<span class="cmpbox">${b}</span>`],ans:[a+1],opts:near(a+1,0,20,4),nums:true,
+function mkBetween(){const a=K.ri(1,48);const b=a+2;return {type:'quiz',skill:'between',prompt:`<b>${a}</b>와 <b>${b}</b> 사이에 있는 수는?`,frame:[`<span class="cmpbox">${a}</span>`,0,`<span class="cmpbox">${b}</span>`],ans:[a+1],opts:near(a+1,0,50,4),nums:true,
   hints:[`${a} 다음에 오는 수를 생각해 봐.`,`${b} 바로 앞의 수이기도 해.`],line:`맞아! ${a}, ${a+1}, ${b}!`}}
 
 /* ---------- 모양 ---------- */
@@ -94,12 +105,23 @@ const SH={circle:['동그라미','<circle cx="23" cy="23" r="19"/>'],tri:['세�
 const SCOL=['#FF8A3D','#4A9FE8','#4CB963','#F2665E','#9B7BE0','#FFC845'];
 const svg=(k,c)=>`<svg viewBox="0 0 46 46"><g fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width="2">${SH[k][1]}</g></svg>`;
 const shOpt=k=>({v:k,html:`<span style="display:inline-block;width:40px">${svg(k,'#FFC845')}</span>`,label:SH[k][0]});
-function mkShapeCount(){const ks=Object.keys(SH);const target=K.pick(ks);const list=[];const n=K.ri(2,6);for(let i=0;i<n;i++)list.push(target);while(list.length<K.ri(8,11))list.push(K.pick(ks.filter(k=>k!==target)));
+const SCN=['주황','파란','초록','빨간','보라','노란'];
+/* 색깔까지 보고 세기: 빨간 세모, 또는 파란 것 모두 */
+function mkShapeColor(){const ks=Object.keys(SH),ci=K.ri(0,5),both=Math.random()<.6,target=K.pick(ks),n=K.ri(2,6);
+  const isT=(k,c)=>c===ci&&(!both||k===target);const list=[];for(let i=0;i<n;i++)list.push([both?target:K.pick(ks),ci]);
+  const want=K.ri(8,11);for(let t=0;list.length<want&&t<200;t++){const k=K.pick(ks),c=K.ri(0,5);if(!isT(k,c))list.push([k,c])}
+  const name=both?`${SCN[ci]} ${SH[target][0]}`:`${'주황색 파란색 초록색 빨간색 보라색 노란색'.split(' ')[ci]}인 것`;
+  return {type:'quiz',skill:'shcount',prompt:`<b>${name}</b>${K.josa(name,'은')} 모두 몇 개일까요?`,show:`<div class="shp">${K.shuffle(list).map(([k,c])=>svg(k,SCOL[c])).join('')}</div>`,frame:[0,'<span class="op">개</span>'],ans:[n],opts:near(n,1,12),nums:true,
+    hints:[both?`색깔과 모양을 <b>둘 다</b> 봐야 해! ${SCN[ci]} 것 중에서 ${SH[target][0]}만 세어 봐.`:`모양은 상관없어! <b>${SCN[ci]}</b> 것만 찾아봐.`,'하나 셀 때마다 손가락으로 짚어서 두 번 세지 않게 해.'],line:`맞아! ${name}${K.josa(name,'은')} ${n}개!`}}
+function mkShapeCount(){if(Math.random()<.5)return mkShapeColor();const ks=Object.keys(SH);const target=K.pick(ks);const list=[];const n=K.ri(2,6);for(let i=0;i<n;i++)list.push(target);while(list.length<K.ri(8,11))list.push(K.pick(ks.filter(k=>k!==target)));
   const items=K.shuffle(list);return {type:'quiz',skill:'shcount',prompt:`<b>${SH[target][0]}</b>는 모두 몇 개일까요?`,show:`<div class="shp">${items.map(k=>svg(k,K.pick(SCOL))).join('')}</div>`,frame:[0,'<span class="op">개</span>'],ans:[n],opts:near(n,1,12),nums:true,
     hints:[`색깔은 상관없어! <b>${SH[target][0]}</b> 모양만 찾아봐.`,target==='tri'?'뾰족한 곳(꼭짓점)이 3개인 모양이야.':target==='sq'?'곧은 변이 4개, 뾰족한 곳이 4개인 모양이야.':'뾰족한 곳 없이 둥근 모양이야.'],line:`맞아! ${SH[target][0]}는 ${n}개!`}}
 const THINGS=[['🕐','시계','circle'],['🍩','도넛','circle'],['⚽','공','circle'],['🪙','동전','circle'],['🍪','쿠키','circle'],['🎯','과녁','circle'],['🌕','보름달','circle'],
  ['📦','상자','sq'],['🖼️','액자','sq'],['🪟','창문','sq'],['🧇','와플','sq'],['📺','텔레비전','sq'],['🎁','선물 상자','sq'],
- ['🍙','삼각김밥','tri'],['⚠️','조심 표지판','tri'],['🍕','피자 한 조각','tri'],['⛺','텐트','tri'],['🔺','빨간 세모','tri']];
+ ['🍙','삼각김밥','tri'],['⚠️','조심 표지판','tri'],['🍕','피자 한 조각','tri'],['⛺','텐트','tri'],['🔺','빨간 세모','tri'],
+ ['🍊','귤','circle'],['🥯','베이글','circle'],['🍘','쌀과자','circle'],['🛞','바퀴','circle'],['🔴','빨간 단추','circle'],['🥁','북','circle'],['🍽️','접시','circle'],['🏀','농구공','circle'],
+ ['🧊','얼음','sq'],['📘','책','sq'],['🗓️','달력','sq'],['💌','편지 봉투','sq'],['🧽','스펀지','sq'],['🎲','주사위','sq'],['📱','휴대폰','sq'],['🚪','문','sq'],['🍞','식빵','sq'],
+ ['🎄','크리스마스트리','tri'],['🧀','치즈 한 조각','tri'],['🏔️','산','tri'],['📐','삼각자','tri'],['🍉','수박 한 조각','tri'],['⛵','돛','tri'],['🔼','위 화살표','tri']];
 function mkThing(){const t=K.pick(THINGS);return {type:'quiz',skill:'shthing',prompt:`<b>${t[1]}</b>는 어떤 모양을 닮았나요?`,show:`<span class="big">${t[0]}</span>`,frame:[0],ans:[t[2]],opts:Object.keys(SH).map(shOpt),
   hints:['물건의 테두리를 손가락으로 따라 그려 봐!','뾰족한 곳이 몇 개 있는지 세어 봐. 없으면 동그라미야.'],line:`맞아! ${t[1]}는 ${SH[t[2]][0]} 모양을 닮았어!`}}
 
@@ -109,7 +131,7 @@ function mkLong(){const n=3;const lens=K.pickN([3,4,5,6,7,8,9],n);const ask=K.pi
   const left=K.ri(0,1);
   return {type:'quiz',skill:'len',prompt:`가장 <b>${ask==='long'?'긴':'짧은'}</b> 막대는 어느 것일까요?`,show:`<div class="bars" style="width:100%">${lens.map((l,i)=>`<div class="bar"><b>${lab[i]}</b><i style="width:${l*30}px;margin-left:${left&&i===1?18:0}px;background:${BCOL[i]}"></i></div>`).join('')}</div>`,frame:[0],ans:[lab[lens.indexOf(ans)]],
     opts:lab.map(x=>({v:x,html:`<span class="ko" style="font-size:30px">${x}</span>`})),hints:['막대의 <b>시작하는 곳</b>이 같은지 먼저 봐!','끝이 가장 '+(ask==='long'?'멀리':'가까이')+' 간 막대를 찾아.'],line:'맞아! 잘 비교했어!'}}
-function mkUnit(){const n=K.ri(3,8);const t=K.pick([['✏️','연필'],['🖍️','크레파스'],['🥢','젓가락'],['🪥','칫솔']]);
+function mkUnit(){const n=K.ri(2,10);const t=K.pick([['✏️','연필'],['🖍️','크레파스'],['🥢','젓가락'],['🪥','칫솔'],['🥄','숟가락'],['🖌️','붓'],['🔑','열쇠'],['🐛','애벌레'],['🥖','바게트'],['🪱','지렁이'],['🧣','목도리'],['📏','자']]);
   return {type:'quiz',skill:'unit',prompt:`${t[1]}의 길이는 작은 칸 몇 개만큼일까요?`,show:`<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;margin:0 auto"><b style="font-size:15px">${t[0]} ${t[1]}</b><i style="display:block;height:20px;width:${n*30}px;border-radius:10px;background:${K.pick(BCOL)}"></i><div class="ruler">${'<i></i>'.repeat(n)}</div></div>`,
     frame:[0,'<span class="op">칸</span>'],ans:[n],opts:near(n,1,12),nums:true,hints:['막대 아래의 노란 칸을 하나씩 세어 봐.','막대 끝까지 칸이 몇 개 있는지 손가락으로 짚어 봐.'],line:`맞아! 칸 ${n}개만큼 길어!`}}
 
