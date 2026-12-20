@@ -83,7 +83,9 @@ function quiz(p,G){
   const key=v=>String(v);
   G.answer({ready:v=>frame.filter(x=>typeof x==='number').every(i=>v['s'+i]),
     hints:(p.hints||[]).map(h=>typeof h==='function'?()=>h(G):()=>G.say(h)),
-    check:v=>{const got=Array.from({length:n},(_,i)=>v['s'+i]&&v['s'+i].v);const ok=got.every((g,i)=>p.ansSet?p.ansSet[i].map(key).includes(key(g)):key(g)===key(p.ans[i]));
+    check:v=>{const got=Array.from({length:n},(_,i)=>v['s'+i]&&v['s'+i].v);const ok=got.every((g,i)=>p.ansSet?p.ansSet[i].map(key).includes(key(g)):key(g)===key(p.ans[i]))
+        /* 뜻이 자연스러운 다른 순서도 정답 (예: 문장 만들기) */
+        ||(p.alts||[]).some(alt=>alt.length===n&&alt.every((x,i)=>key(got[i])===key(x)));
       if(ok)return {ok:true,line:p.line||'맞았어!'};
       const pickTxt=got.map((g,i)=>{const o=p.opts.find(o=>(typeof o==='object'?o.v:o)===g);return o&&typeof o==='object'?(o.note||o.label||K.pickText(o)):g}).join(p.join!=null?p.join:', ');
       return {ok:false,note:pickTxt,why:(p.why&&p.why(got))||''}}});
