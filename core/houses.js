@@ -80,7 +80,10 @@ hero:`<path d="M10 52 Q22 46 26 34 L94 34 Q98 46 110 52 Q86 46 60 47 Q34 46 10 5
  <rect x="10" y="100" width="100" height="12" rx="2" fill="#C9B79C"/><path d="M10 106 h100" stroke="#B3A084" stroke-width="1"/>
  <circle cx="104" cy="30" r="5" fill="#F28C38"/><path d="M104 25 v-3" stroke="#5AA845" stroke-width="2"/>`,
 };
-K.HOUSE=id=>H[id]?`<svg class="hz" viewBox="0 0 120 116" aria-hidden="true"><ellipse cx="60" cy="113" rx="52" ry="4" fill="rgba(0,0,0,.12)"/>${H[id]}</svg>`:'';
+/* 집 앞 풀과 꽃: 모든 집에 같이 붙여서 마을이 더 살아 보이게 */
+const GRASS=`<g class="tuft"><path d="M4 114 q2 -9 4 -10 q0 6 1 10 q2 -8 5 -9 q-2 5 -1 9Z" fill="#6DBE55"/><path d="M104 114 q2 -8 4 -9 q0 5 1 9 q2 -9 5 -10 q-2 6 -1 10Z" fill="#5FB04A"/>
+ <circle cx="18" cy="110" r="2.6" fill="#FF9DB5"/><circle cx="18" cy="110" r="1" fill="#FFE27A"/><circle cx="99" cy="111" r="2.2" fill="#fff"/><circle cx="99" cy="111" r=".9" fill="#FFC845"/></g>`;
+K.HOUSE=id=>H[id]?`<svg class="hz" viewBox="0 0 120 116" aria-hidden="true"><ellipse cx="60" cy="113" rx="54" ry="4.5" fill="rgba(60,90,30,.18)"/><ellipse cx="60" cy="113" rx="40" ry="2.6" fill="rgba(60,90,30,.12)"/>${H[id]}${GRASS}</svg>`:'';
 K.css(`
 .house .hz{width:100%;max-width:150px;height:auto;display:block;overflow:visible;filter:drop-shadow(0 4px 0 rgba(61,46,40,.12))}
 .house .nm2{margin-top:2px;font-family:var(--f-disp);font-size:17px;color:#fff;background:var(--c);padding:2px 12px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
@@ -97,11 +100,27 @@ K.css(`
   radial-gradient(70% 22% at 20% 47%,var(--hill1,#8FD873) 0 98%,transparent 100%),radial-gradient(80% 24% at 85% 48%,var(--hill2,#7CC95E) 0 98%,transparent 100%),
   linear-gradient(var(--sky-top),var(--sky-bot) 45%,var(--ground-top) 45%,var(--ground-bot))}
 .village .houses{z-index:1}
+.village{box-shadow:inset 0 0 0 3px rgba(255,255,255,.6),0 8px 0 rgba(61,46,40,.08),0 18px 30px -20px rgba(60,100,40,.5)}
+.village .sun{background:radial-gradient(circle at 38% 35%,#FFE89A,var(--sun) 60%,#FFB938);box-shadow:0 0 0 10px rgba(255,200,69,.22),0 0 0 22px rgba(255,200,69,.10),0 0 40px rgba(255,190,60,.6)}
+.village .rays{position:absolute;right:-26px;top:-32px;width:146px;height:146px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,214,102,.38) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent);animation:vrays 30s linear infinite}
+@keyframes vrays{to{transform:rotate(360deg)}}
+.village .cloud{font-size:0;width:84px;filter:drop-shadow(0 3px 0 rgba(120,160,200,.18))}
+.village .cloud svg{width:100%;height:auto;display:block}
+.village .cloud.c2{top:70px;width:60px;animation-duration:52s;animation-delay:-20s;opacity:.85}
+.village .cloud.c3{top:8px;width:46px;animation-duration:64s;animation-delay:-40s;opacity:.75}
+.village .birds{position:absolute;left:18%;top:22px;width:46px;opacity:.6;animation:vbird 7s ease-in-out infinite}
+@keyframes vbird{50%{transform:translate(14px,-6px)}}
+.hz .tuft{transform-origin:60px 114px}
+:root[data-theme="dark"] .village .rays,:root[data-theme="dark"] .village .birds{display:none}
+:root[data-theme="dark"] .village .sun{background:transparent;box-shadow:inset -14px -6px 0 0 var(--sun)}
+:root[data-theme="dark"] .village{box-shadow:inset 0 0 0 3px rgba(255,255,255,.06)}
+:root[data-theme="dark"] .hz .tuft{opacity:.6}
 .vdeco span{position:absolute;font-size:26px;pointer-events:none;z-index:0}
 .vdeco .vbf{animation:bfly 9s ease-in-out infinite}
 @keyframes bfly{0%{transform:translate(0,0)}25%{transform:translate(40px,-20px) rotate(10deg)}50%{transform:translate(90px,10px)}75%{transform:translate(30px,30px) rotate(-10deg)}100%{transform:translate(0,0)}}
 .village .path{position:absolute;left:50%;bottom:0;width:60px;height:55%;transform:translateX(-50%);background:linear-gradient(transparent,rgba(232,206,160,.6));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);z-index:0}
 :root[data-theme="dark"] .village{--hill1:#2E4F37;--hill2:#27452F}
-@media (prefers-reduced-motion:reduce){.hz *,.vdeco *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hz *,.vdeco *,.village .rays,.village .birds{animation:none!important}}
 `);
 })();
