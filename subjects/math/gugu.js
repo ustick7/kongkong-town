@@ -144,9 +144,9 @@ const MK={
  /* 식 */
  expr(a,b){return {prompt:'곱셈을 해 봐요',frame:[nb(a),op('×'),nb(b),op('='),0],hints:[tip(a,b),tip2(a,b)]}},
  /* 빈칸 곱하기 (나눗셈 준비) */
- blank(a,b){const c=a*b;if(Math.random()<.5)return {prompt:'빈칸에 알맞은 수를 놓아요',frame:[nb(a),op('×'),0,op('='),nb(c)],ans:[b],opts:nearDigit(b),
+ blank(a,b){const c=a*b;if(Math.random()<.5)return {prompt:'빈칸에 알맞은 수를 써요',frame:[nb(a),op('×'),0,op('='),nb(c)],ans:[b],opts:nearDigit(b),
      hints:[`${a}씩 몇 번 뛰어야 <b>${c}</b>가 될까? ${a}, ${a*2}, … 하고 세어 봐.`,`${a}단을 처음부터 외워 봐: ${a}×1=${a}, ${a}×2=${a*2}, …`],why:()=>''};
-   return {prompt:'빈칸에 알맞은 수를 놓아요',frame:[0,op('×'),nb(b),op('='),nb(c)],ans:[a],opts:nearDigit(a),
+   return {prompt:'빈칸에 알맞은 수를 써요',frame:[0,op('×'),nb(b),op('='),nb(c)],ans:[a],opts:nearDigit(a),
      hints:[`${b}개씩 몇 묶음? 아니면 무엇을 ${b}번 더하면 <b>${c}</b>가 될까?`,`순서를 바꿔서 ${b} × ? = ${c}로 생각해도 돼.`],why:()=>''}},
  /* 이야기 */
  story(a,b){const own=STORY[a]||[];const t=K.pick(own.concat(own,GEN));const [e,tx,u]=t;
@@ -179,8 +179,8 @@ const FNAME={group:'묶음 그림',array:'배열',skip:'뛰어 세기',expr:'곱
 /* 실력 상자에 맞는 문제 모양 */
 const FORMS=[['group','array','skip'],['array','skip','expr','story','group'],['expr','blank','story','skip'],['expr','blank','swap','story','which','cmp'],['blank','swap','story','which','cmp','expr'],['blank','which','cmp','story','swap']];
 function mkProb(a,b,form,again){const p=MK[form](a,b);const c=a*b;
-  const q=Object.assign({type:'quiz',skill:'d'+a,fact:[a,b],form,ans:[c],opts:optsFor(a,b),nums:true,why:why(a,b),line:`맞아! ${a} × ${b} = ${c}! ${chant(a,b)}!`,say:K.pick(['알맞은 수를 칸에 놓고 다 했어요를 눌러요!','천천히 생각해 보고 칸에 놓아 봐!','어떻게 셀지 먼저 생각해 봐!'])},p);
-  if(typeof q.ans[0]!=='number')q.nums=false;
+  const q=Object.assign({type:'quiz',skill:'d'+a,fact:[a,b],form,ans:[c],opts:optsFor(a,b),nums:true,why:why(a,b),line:`맞아! ${a} × ${b} = ${c}! ${chant(a,b)}!`,say:K.pick(['천천히 생각해 보고 답을 써 봐!','어떻게 셀지 먼저 생각해 봐!'])},p);
+  if(typeof q.ans[0]!=='number')q.nums=false;else{q.type='num';delete q.opts}
   /* 리포트에 어떤 곱셈이었는지 남겨요 */
   q.text=`${a} × ${b} = ${c} · ${FNAME[form]}`;
   if(again)q.prompt=`<span class="gagain">🔁 아까 그 곱셈</span> `+q.prompt;
@@ -245,7 +245,7 @@ const lv=d=>{const l={id:'d'+d,no:`${d}단`,name:NAME[d][0],emoji:NAME[d][1],age
 const MIX={id:'mix',no:'복습',name:'섞어서 복습',desc:'헷갈리는 곱셈 콕콕',emoji:'🔀',age:9,gen:genMix};
 const skills={};DANS.forEach(d=>skills['d'+d]=d+'단');skills.speed='번개 도전';
 K.area('math',{id:'gugu',name:'구구단 마스터',desc:'2단부터 9단까지',emoji:'✖️',color:'#FFE3C2',badge:'NEW',hello:'구구단 마스터 놀이야! 단을 하나씩 정복하고 🏅 배지를 모아 보자!',
-  types:{quiz,speed},skills,
+  types:{quiz,num:K.TYPES.num,speed},skills,
   tip:{t:'외우기보다 이해하고, 며칠에 걸쳐 굳히기',b:`<p>처음엔 <b>묶음·배열·뛰어 세기</b> 그림으로 "${'3개씩 4묶음'}"의 뜻을 보고, 익숙해지면 식·빈칸·이야기·순서 바꾸기로 바뀌어요. 곱셈마다 실력을 따로 기억해서 <b>헷갈리는 곱셈이 더 자주</b> 나오고, 틀린 곱셈은 몇 문제 뒤에 다른 모양으로 다시 나와요.</p>
    <p>한 번에 몰아서 맞혀도 바로 '마스터'가 되지 않아요. <b>몇 시간~며칠 뒤에 다시 맞혀야</b> 초록색이 돼요. 하루 5분씩 여러 날 하는 게 가장 잘 남아요.</p>
    <p>순서는 2단, 5단 → 3단, 4단 → 6단 → 7·8·9단이 쉬워요. 4단은 2단의 두 배, 6단은 5단에 한 묶음 더, 9단은 10단에서 하나씩 빼기처럼 <b>아는 것에서 모르는 것 만들기</b>를 말해 주세요.</p>

@@ -149,7 +149,7 @@ K.views.report=a=>{let range=K.ctx.range||'week',sid=K.ctx.rsid||'';const name=S
        <span class="pill2 ${k==='fail'?'no':k==='hint'?'h':'no'}">${RES[k]}</span>${r.h?`<span class="pill2 h">힌트 ${r.h}번</span>`:''}${r.fixed?'<span class="pill2 fx">다시 풀어서 고침 ✓</span>':''}<span class="when">${fmtWhen(r.t)} · ${mins(r.sec)}</span></div>
        ${r.q?`<div class="ex">문제: ${r.q}</div>`:''}
        ${r.w.length?`<div class="pk">틀렸던 답: ${r.w.slice(0,4).map(x=>`<s>${x}</s>`).join(' → ')}</div>`:''}${r.ex?`<div class="ex">정답 풀이: ${r.ex}</div>`:''}
-       ${r.fixed?'':`<button class="btn blue" data-retry="${r.t}">비슷한 문제 다시 풀기</button>`}</div>`}).join(''):'<p class="muted">다시 볼 문제가 없어요. 잘했어요! 👏</p>'}</div>
+       ${r.fixed||!findLevel(r)?'':`<button class="btn blue" data-retry="${r.t}">비슷한 문제 다시 풀기</button>`}</div>`}).join(''):'<p class="muted">다시 볼 문제가 없어요. 잘했어요! 👏</p>'}</div>
     <div class="noshot" style="display:flex;flex-direction:column;gap:8px"><button class="btn big green" id="share">🖼️ 리포트 그대로 보내기 (카톡)</button><button class="btn ghost" id="sharet">📝 글로 짧게 보내기</button>
     <p class="muted" style="font-size:13px;text-align:center;margin:0">이 화면을 그림으로 만들어 보내요. 기록은 이 기기에만 저장돼요.</p></div></div>`;
     a.querySelector('.rtabs').onclick=e=>{const b=e.target.closest('[data-r]');if(b){range=b.dataset.r;K.ctx.range=range;draw()}};
@@ -163,10 +163,10 @@ K.views.report=a=>{let range=K.ctx.range||'week',sid=K.ctx.rsid||'';const name=S
 function speakHTML(st){const rs=st.all.filter(r=>r.sp);if(!rs.length)return '';const c=k=>rs.filter(r=>k.includes(r.sp)).length;
   const hard=[...new Set(rs.filter(r=>['ok2','parent','skip'].includes(r.sp)).map(r=>r.q).filter(Boolean))].slice(0,10);
   return `<div class="sheet rsec"><h3>🗣️ 따라 말하기 <small>듣고 소리 내어 말했는지</small></h3>
-   <div class="legend"><span><i class="r-solo"></i>한 번에 정확히 ${c(['ok'])}</span><span><i class="r-hint"></i>두 번째에 ${c(['ok2'])}</span><span><i class="r-retry"></i>부모님·스스로 확인 ${c(['parent','self'])}</span><span><i class="r-fail"></i>건너뜀 ${c(['skip'])}</span></div>
+   <div class="legend"><span><i class="r-solo"></i>한 번에 정확히 ${c(['ok'])}</span><span><i class="r-hint"></i>두 번째에 ${c(['ok2'])}</span><span><i class="r-retry"></i>부모님·녹음해서 스스로 확인 ${c(['parent','self','rec'])}</span><span><i class="r-fail"></i>건너뜀 ${c(['skip'])}</span></div>
    ${hard.length?`<p style="font-size:14px;margin:8px 0 0">발음을 더 연습하면 좋은 말: <b>${hard.join(', ')}</b></p>`:''}
    <p class="muted" style="font-size:13px;margin:6px 0 0">마이크가 아이 발음을 못 알아들을 수도 있어요. 옆에서 한 번 들어 봐 주세요.</p></div>`}
-function weakHTML(st){const w=st.skills.filter(s=>s.n>=2&&s.m<60).slice(0,3);if(!w.length)return '';
+function weakHTML(st){const w=st.skills.filter(s=>s.n>=2&&s.m<60&&areaOf(s)).slice(0,3);if(!w.length)return '';
   return `<div class="sheet rsec"><h3>🎯 부족한 부분</h3>${w.map(o=>{const picks=[...new Set(o.w)].slice(0,4);
     return `<div class="weak"><div><b>${o.nm}</b> <span class="muted">(${o.an})</span> · ${o.n}문제 중 혼자 맞힘 ${o.solo}개${o.fail?`, 못 풂 ${o.fail}개`:''}</div>
      ${picks.length?`<div class="muted" style="font-size:14px">자주 고른 틀린 답: ${picks.join(' · ')}</div>`:''}
@@ -182,7 +182,7 @@ function skillsHTML(st,sid){
 
 /* 같은 기술의 새 문제로 다시 풀기 */
 function similar(l,sk,i){if(l.probs)return l.probs[i]||l.probs[0];for(let t=0;t<6;t++){const ps=K.levelProbs(l).filter(p=>!p.guided);const m=ps.find(p=>!sk||p.skill===sk);if(m)return m}return K.levelProbs(l).filter(p=>!p.guided)[0]}
-function retry(r){const l=r&&findLevel(r);if(!l){K.toast('이 문제를 찾을 수 없어요');return}
+function retry(r){const l=r&&findLevel(r);if(!l){K.toast('예전 문제라서 이제 나오지 않아요. 새 문제로 연습해요');return}
   K.go('play',{level:l,subj:l.area.subject,area:l.area,probs:[similar(l,r.sk,r.i)],pi:0,score:[],retry:true,retryOf:r.t})}
 function practice(o){const ar=o&&subj(o.s).areas.find(x=>x.id===o.a);if(!ar)return;const lid=Object.entries(o.l).sort((x,y)=>y[1]-x[1])[0][0];const l=ar.levels.find(x=>x.id===lid);if(!l)return;
   const probs=Array.from({length:3},()=>similar(l,o.sk,0));K.go('play',{level:l,subj:ar.subject,area:ar,probs,pi:0,score:[],retry:true,retryOf:null})}

@@ -66,7 +66,7 @@ K.ANSKEY={};
 K.ansKey=p=>{if(!p)return '';const f=K.ANSKEY[p.type];if(f)try{return String(f(p))}catch(e){}
   if(p.ans!=null)return JSON.stringify(p.ans);if(p.tilt!=null)return String(p.tilt);if(p.word)return p.word;return ''};
 /* 문제 얼굴(서명): 보기 순서·말풍선·그림 이모지는 빼고 '무엇을 묻는지'만 남겨요. 같은 서명이면 같은 문제로 봐요 */
-const SIG_SKIP={opts:1,hints:1,line:1,say:1,why:1,guided:1,onShow:1,_sig:1,_lk:1,tray:1,choices:1};
+const SIG_SKIP={opts:1,hints:1,line:1,say:1,why:1,guided:1,onShow:1,_sig:1,_lk:1,tray:1,choices:1,cards:1,text:1,_st:1,_lv:1,test:1,read:1};
 const EMO=/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu;
 K.SIGKEY={};
 /* 서명은 짧은 해시로 저장해요 (기기 저장 공간을 아껴요) */

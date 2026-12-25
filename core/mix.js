@@ -15,7 +15,7 @@ K.css(`
 .mixbox .rec .em{font-size:24px}.mixbox .rec small{font-size:12px;color:var(--muted)}
 .mixbox .rec.did{opacity:.55}.mixbox .rec.did:after{content:"✔";position:absolute;right:6px;top:4px;color:var(--green-d,#2F8A3F)}
 .tile .x2,.rec .x2{position:absolute;left:10px;top:10px;background:#FFC845;color:#5A4000;font-size:12px;border-radius:999px;padding:2px 8px;font-family:var(--f-disp)}
-.rec .x2{left:auto;right:-4px;top:-8px}
+.rec .x2{left:auto;right:-4px;top:-8px}.tiles .tile .x2{left:auto;right:10px;top:auto;bottom:44px}
 .house{position:relative}.house .x2h{position:absolute;right:2px;top:0;font-size:20px;animation:tapme 1.2s ease-in-out infinite}
 @media (max-width:370px){.mixbox .recs{grid-template-columns:1fr}}
 `);
@@ -24,15 +24,15 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const t0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
 const akey=ar=>ar.subject.id+'/'+ar.id;
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
-const playable=()=>K.subjects.filter(s=>!s.soon&&!s.href).flatMap(s=>s.areas.filter(a=>a.levels.some(l=>K.hasProbs(l))));
+const playable=()=>K.subjects.filter(s=>!s.soon&&!s.href).flatMap(s=>s.areas.filter(a=>a.id!=='challenge'&&a.levels.some(l=>K.hasProbs(l))));
 const findArea=k=>playable().find(a=>akey(a)===k);
 
 /* 하루치 상태. 날이 바뀌면 새로 골라요 */
-const mix=()=>{const d=today();if(!S.mix||S.mix.day!==d){
+const mix=()=>{const d=today();if(!S.mix||S.mix.day!==d||!S.mix.rec.every(findArea)){
     const since=t0()-REC_DAYS*864e5,cnt={};(S.log||[]).forEach(r=>{if(r.t>=since&&r.t<t0()&&r.res!=='practice'){const k=r.s+'/'+r.a;cnt[k]=(cnt[k]||0)+1}});
     const all=playable().map(a=>({k:akey(a),s:a.subject.id,n:cnt[akey(a)]||0,r:hash(d+akey(a))})).sort((x,y)=>x.n-y.n||x.r-y.r);
     const rec=[],subs=[];for(const a of all){if(rec.length>=REC_N)break;if(subs.includes(a.s))continue;rec.push(a.k);subs.push(a.s)}
-    S.mix={day:d,rec,subs:[],got:false,last:'',run:0};K.save()}
+    const o=S.mix&&S.mix.day===d?S.mix:{};S.mix={day:d,rec,subs:o.subs||[],got:!!o.got,last:'',run:0};K.save()}
   return S.mix};
 K.mixRec=()=>mix().rec.map(findArea).filter(Boolean);
 const isRec=ar=>!!ar&&mix().rec.includes(akey(ar));

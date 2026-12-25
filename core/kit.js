@@ -14,7 +14,7 @@ K.css(`
 .listen{appearance:none;border:0;cursor:pointer;width:96px;height:96px;border-radius:50%;background:var(--blue);color:#fff;font-size:44px;box-shadow:0 6px 0 var(--blue-d);margin:4px auto;display:flex;align-items:center;justify-content:center}
 .listen:active{transform:translateY(4px);box-shadow:0 2px 0 var(--blue-d)}
 .listen.slow{width:64px;height:64px;font-size:20px;background:var(--paper);color:var(--blue-d);box-shadow:0 5px 0 var(--line);font-family:var(--f-disp)}
-.listen-row{display:flex;gap:14px;align-items:center;justify-content:center}
+.listen-row{display:flex;gap:18px;align-items:center;justify-content:center}.listen-row .listen,.speak .row .listen{margin:4px 0}.speak .row{gap:22px!important}.listen-row .slow{box-shadow:inset 0 0 0 2px var(--line),0 5px 0 var(--line)}
 .frame{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center;align-items:center;font-size:26px;line-height:1.3;max-width:100%}
 .frame>span{flex:none}
 /* 빈칸은 줄바꿈하지 않고 화면 폭에 맞춰 함께 작아져요 */
@@ -228,6 +228,19 @@ function aiHear(sp,lang,finish,play){let tries=0,busy=false,ctl=null;const $$=K.
     if(h.sure&&ok){K.sfx.good();$$('#hd').innerHTML=`<b style="color:var(--green-d)">${h.clarity>=3?'발음 최고! 또박또박 완벽해!':'잘 말했어! 콩이가 다 알아들었어.'}</b>`;K.say(K.talk('sayok'));K.later(()=>finish(tries?'ok2':'ok'),900);return}
     if(h.sure&&!ok){again(`'<b>${h.text}</b>'(으)로 들렸어. 🔊 한 번 더 듣고 말해 봐!`);play();return}
     again('콩이가 확실히 못 알아들었어. 조용한 곳에서 한 번 더 크게!')}}
+/* 음성 인식도 AI 키도 못 쓰는 폰: 내 목소리를 녹음해서 콩이 발음과 번갈아 들어 봐요. 소리가 작으면 다시 해요 */
+const canRec=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext));
+function recMode(sp,finish,play,fallback){let ctl=null,on=false;const sl=K.$('#sl');if(!sl)return;const old=K.$('#mic');if(old)old.remove();
+  sl.insertAdjacentHTML('afterend','<button class="mic" id="mic" aria-label="녹음하기">🎤</button>');K.$('#sr2').innerHTML='';K.$('#hd').textContent='🎤를 누르고 크게 말한 다음, ⏹를 눌러요';K.say(sp.read?'글자를 보고 🎤를 누른 다음 소리 내어 읽어 봐!':sp.noAuto?'이건 영어로 뭘까? 🎤를 누르고 말해 봐!':'🔊를 듣고, 🎤를 누른 다음 크게 따라 말해 봐!');
+  K.$('#mic').onclick=async()=>{const mic=K.$('#mic');if(on){ctl&&ctl.stop();return}on=true;try{speechSynthesis.cancel()}catch(e){}
+    try{ctl=await K.recWav(String(sp.text).split(' ').length>2?7000:4500,m=>{const b=K.$('#mic');if(b)b.style.boxShadow=`0 0 0 ${Math.round(Math.min(1,m*3)*16)}px rgba(242,102,94,.35)`})}catch(e){on=false;fallback();return}
+    mic.classList.add('on');mic.textContent='⏹';K.$('#hd').textContent='녹음하고 있어요… 다 말하면 ⏹를 눌러요';
+    const rec=await ctl.done;on=false;if(!mic.isConnected)return;mic.classList.remove('on');mic.textContent='🎤';mic.style.boxShadow='';
+    if(rec.peak<.03||rec.ms<400){K.sfx.soft();K.$('#hd').textContent='소리가 너무 작았어. 🎤를 누르고 더 크게 말해 봐!';return}
+    const au=new Audio('data:audio/wav;base64,'+rec.b64);au.play().catch(()=>{});
+    K.$('#hd').textContent='내 목소리를 들어 봐! 🔊 콩이 발음이랑 비슷해?';
+    K.$('#sr2').innerHTML='<button class="btn ghost" id="mine">👂 내 목소리</button><button class="btn green" id="okr">비슷해! 다음 ▶</button>';
+    K.$('#mine').onclick=()=>{au.currentTime=0;au.play().catch(()=>{})};K.$('#okr').onclick=()=>{au.pause();finish('rec')}}}
 K.speakPanel=(sp,G,done)=>{const acts=K.$('#acts');if(!acts){done();return}const lang=sp.lang||'en-US';let tries=0,busy=false;
   const finish=res=>{if(sp.own){G.P.sp=res;done(res);return}K.logSpeak&&K.logSpeak(res);done(res)};
   acts.innerHTML=`<div class="speak"><div style="font-size:16px">${sp.read?'📖 글자를 보고 <b>소리 내어</b> 읽어 봐! 모르면 🔊':sp.noAuto?'🗣️ 영어로 <b>소리 내어</b> 말해 봐! 모르면 🔊':'🗣️ 이제 <b>소리 내어</b> 따라 말해 봐!'}</div><div class="tw ${lang.startsWith('ko')?'ko':''}">${sp.hide||sp.show||sp.text}</div>
@@ -235,8 +248,10 @@ K.speakPanel=(sp,G,done)=>{const acts=K.$('#acts');if(!acts){done();return}const
     <div class="heard" id="hd">${SR?'🎤를 누르고 크게 말해 봐':'잘 듣고 크게 따라 말해 봐'}</div><div class="row" id="sr2">${SR?'':'<button class="btn green" id="said" disabled>🗣️ 크게 따라 말했어요</button>'}</div></div>`;
   const play=()=>K.speakLang(sp.text,lang,.8);K.$('#sl').onclick=()=>{if(sp.noAuto&&G&&G.P&&!G.P.usedHint){G.P.usedHint=true;const tw=acts.querySelector('.tw');if(tw)tw.textContent=sp.text}play()};if(!sp.noAuto)K.later(play,300);
   if(K.hearOn&&K.hearOn()&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(window.AudioContext||window.webkitAudioContext)){aiHear(sp,lang,finish,play);return}
+  const said=()=>{const m=K.$('#mic');if(m)m.remove();K.$('#hd').textContent='크게 말하고 아래를 눌러요';K.$('#sr2').innerHTML='<button class="btn green" id="said">🗣️ 크게 따라 말했어요</button>';K.$('#said').onclick=()=>finish('self')};
+  if(!SR&&canRec()){recMode(sp,finish,play,said);return}
   if(!SR){K.later(()=>{const b=K.$('#said');if(b)b.disabled=false},2200);K.$('#said').onclick=()=>finish('self');K.say(K.talk('sayask'));return}
-  K.say(sp.read?'글자를 보고 🎤를 누른 다음 소리 내어 읽어 봐!':'잘 듣고 🎤를 누른 다음 크게 따라 말해 봐!');
+  K.say(sp.read?'글자를 보고 🎤를 누른 다음 소리 내어 읽어 봐!':sp.noAuto?'이건 영어로 뭘까? 🎤를 누르고 말해 봐!':'잘 듣고 🎤를 누른 다음 크게 따라 말해 봐!');
   const giveUp=()=>{K.$('#sr2').innerHTML='<button class="btn green" id="pok">👪 부모님: 잘 말했어요</button><button class="btn ghost" id="psk">다음에 할게요</button>';
     K.$('#pok').onclick=()=>K.parentCheck(()=>finish('parent'));K.$('#psk').onclick=()=>finish('skip')};
   K.$('#mic').onclick=()=>{if(busy)return;busy=true;let r;try{r=new SR()}catch(e){giveUp();return}r.lang=lang;r.interimResults=false;r.maxAlternatives=5;
@@ -244,14 +259,14 @@ K.speakPanel=(sp,G,done)=>{const acts=K.$('#acts');if(!acts){done();return}const
     r.onresult=e=>{got=true;const alts=[...e.results[0]].map(x=>x.transcript);mic.classList.remove('on');busy=false;
       if(heardOk(alts,sp.text)){K.sfx.good();K.$('#hd').innerHTML=`<b style="color:var(--green-d)">완벽해! 또박또박 잘 말했어!</b>`;K.say(K.talk('sayok'));K.later(()=>finish(tries?'ok2':'ok'),900)}
       else{tries++;K.sfx.soft();K.$('#hd').textContent=`'${alts[0]}'(으)로 들렸어. 한 번 더 들어 보고 말해 봐!`;play();if(tries>=2)giveUp()}};
-    r.onerror=e=>{mic.classList.remove('on');busy=false;if(e.error==='not-allowed'||e.error==='service-not-allowed'){K.$('#hd').textContent='마이크를 쓸 수 없어요. 크게 말하고 아래를 눌러요';giveUp()}else{K.$('#hd').textContent='잘 안 들렸어. 다시 🎤를 누르고 말해 봐!';tries++;if(tries>=2)giveUp()}};
-    r.onend=()=>{mic.classList.remove('on');busy=false;if(!got&&K.$('#hd')&&K.$('#hd').textContent.startsWith('듣고'))K.$('#hd').textContent='잘 안 들렸어. 다시 🎤를 누르고 말해 봐!'};
+    r.onerror=e=>{mic.classList.remove('on');busy=false;if(canRec()&&['service-not-allowed','network','language-not-supported'].includes(e.error)){recMode(sp,finish,play,said)}else if(e.error==='not-allowed'||e.error==='service-not-allowed'){K.$('#hd').textContent='마이크를 쓸 수 없어요. 크게 말하고 아래를 눌러요';giveUp()}else{K.$('#hd').textContent='잘 안 들렸어. 다시 🎤를 누르고 말해 봐!';tries++;if(tries>=2)giveUp()}};
+    r.onend=()=>{mic.classList.remove('on');busy=false;if(!mic.isConnected)return;if(!got&&K.$('#hd')&&K.$('#hd').textContent.startsWith('듣고'))K.$('#hd').textContent='잘 안 들렸어. 다시 🎤를 누르고 말해 봐!'};
     try{r.start()}catch(e){busy=false;giveUp();return}
     K.later(()=>{if(busy&&!got){try{r.abort()}catch(e){}busy=false;mic.classList.remove('on');tries++;const hd=K.$('#hd');if(hd)hd.textContent='잘 안 들렸어. 다시 🎤를 누르고 크게 말해 봐!';if(tries>=2)giveUp()}},8000)};
 };
 /* say: 그림을 보고 듣고, 따라 말하는 것 자체가 문제 */
 function say(p,G){G.html(`<div class="qline"><span class="tag q">문제</span>${p.prompt||'잘 듣고 따라 말해요'}</div>${p.show?`<div class="show">${p.show}</div>`:''}`);G.hideTray();
-  K.speakPanel(Object.assign({own:true},p.talk),G,res=>{if(res==='skip'||res==='self'){G.P.picks.push(res==='skip'?'말하기를 건너뜀':'스스로 말했다고 함');G.pending(res==='skip'?'괜찮아, 다음에 또 해 보자!':'좋아! 부모님이 나중에 확인해 줄 거야.');return}if(res==='ok2'){G.P.wrong++;G.P.picks.push('두 번째에 성공')}G.success(p.line||'잘 말했어!')});}
+  K.speakPanel(Object.assign({own:true},p.talk),G,res=>{if(res==='skip'||res==='self'){G.P.picks.push(res==='skip'?'말하기를 건너뜀':'스스로 말했다고 함');G.pending(res==='skip'?'괜찮아, 다음에 또 해 보자!':'좋아! 부모님이 나중에 확인해 줄 거야.');return}if(res==='rec'){G.P.usedHint=true;G.success(p.line||'크게 잘 말했어!');return}if(res==='ok2'){G.P.wrong++;G.P.picks.push('두 번째에 성공')}G.success(p.line||'잘 말했어!')});}
 K.TYPES.say=say;
 
 /* 한글 자모 도구 */

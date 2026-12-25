@@ -48,7 +48,7 @@ const splitEm=m=>{const r=m.match(/^(\p{Extended_Pictographic}️?)\s*(.*)$/u);r
 /* 학년: 7=7세, 8=초1, 9=초2, 10=초3. 0이면 아직 안 정함(초2로 봐요) */
 const GRADES=[[7,'7세'],[8,'초1'],[9,'초2'],[10,'초3']];
 const gradeChips=g=>GRADES.map(([v,n])=>`<button class="chip ${g===v?'on':''}" data-g="${v}">${n}</button>`).join('');
-const GRADE_P='<p>학년에 맞는 단계에 <b>추천</b> 표시가 붙고, 🎯 학년 도전에서 그 학년 문제를 섞어 내요. 잘 맞히면 저절로 어려워지고, 어려워하면 쉬워져요.</p>';
+const GRADE_P='<p>학년에 맞는 <b>실력 단계</b>에서 시작해요. 한 번에 연달아 맞히면 조금씩 어려워지고, 어려워하면 쉬워져요.</p>';
 function newDay(){if(S.play.date!==today()){S.play={date:today(),used:0,bonus:0,unlocked:false};K.save()}}
 
 /* 비밀번호 패드 (모달). mode 'check' | 'set' */
