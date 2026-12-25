@@ -64,7 +64,7 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const resOf=r=>r.pc==='no'?'fail':r.pc==='ok'?(r.res==='pending'?(r.wn?'retry':'solo'):r.ok0===false?'retry':r.res||'solo'):r.res||(r.ok?(r.wn===0?(r.h?'hint':'solo'):(r.h?'hintretry':'retry')):'fail');
 
 /* 기록 남기기 */
-K.logProb=(P,ok,line,res)=>{const l=K.ctx.level;if(!l)return;const ar=l.area,p=P.p||{};
+K.logProb=(P,ok,line,res)=>{const p=P.p||{};const l=p._lv||K.ctx.level;if(!l)return;const ar=l.area;
   const row={t:Date.now(),s:ar.subject.id,a:ar.id,an:ar.name,l:l.id,ln:l.name,i:K.ctx.pi,ok,res:res||(ok?'solo':'fail'),sk:p.skill||'',
     q:strip(p.word||p.text||p.prompt||'').slice(0,60),w:P.picks.filter(Boolean),wn:P.wrong,h:P.hint,ed:P.edits,sec:Math.round((Date.now()-P.t0)/1000),ex:line?K.fmt(line).text:''};
   if(P.img)row.img=P.img;if(P.sp)row.sp=P.sp;if(P.img0&&P.img0!==P.img)row.img0=P.img0;if(P.self)row.self=P.self;if(P.marks)row.mk=P.marks;if(P.ocr!=null)row.ocr=P.ocr;

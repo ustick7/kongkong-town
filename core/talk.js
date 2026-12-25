@@ -36,7 +36,7 @@ const P={
  sayok:['완벽해! 잘 말했어!','우와, 발음 짱이다!','또박또박 잘했어!','목소리 멋지다! 딱 맞아.','오~ 원어민 같은데?'],
  sayask:['잘 듣고 크게 따라 말해 봐!','이번엔 네 차례! 크게 말해 볼까?','콩이 따라 해 봐~ 크게!','들은 대로 큰 소리로 말해 보자!'],
  /* 마을 인사 */
- hiMorning:['좋은 아침{nm}! 오늘은 어느 집에 놀러 갈까?','{nm2}안녕! 아침부터 공부하러 왔어? 멋지다!','일찍 왔네{nm}! 콩이 막 일어났어. 같이 놀자!'],
+ hiMorning:['{nm2}좋은 아침! 오늘은 어느 집에 놀러 갈까?','{nm2}안녕! 아침부터 공부하러 왔어? 멋지다!','일찍 왔네{nm}! 콩이 막 일어났어. 같이 놀자!'],
  hiDay:['안녕{nm}! 오늘은 어느 집에 가 볼까?','{nm2}왔구나! 콩이 기다리고 있었어.','반가워{nm}! 오늘은 뭐 하고 놀까?','어서 와{nm}! 오늘도 재밌는 거 많아.'],
  hiNight:['저녁이네{nm}! 조금만 하고 푹 자자.','{nm2}안녕! 오늘 하루 어땠어? 하나만 같이 해 볼까?','밤에 왔구나{nm}! 눈 아프지 않게 조금만 하자.'],
 };
@@ -53,7 +53,8 @@ K.okLine=(line,res,streak)=>{line=line||'';const body=line.replace(OPEN,'');cons
   const kind=res==='hint'?'hint':(res==='retry'||res==='hintretry')?'retry':'solo';let open=K.talk(kind);
   let tail='';if(res==='solo'){if(streak===3)tail=' '+K.talk('streak3');else if(streak===5)tail=' '+K.talk('streak5');else if(streak===10)tail=' '+K.talk('streak10')}
   return had?`${open} ${body}${tail}`.trim():`${line}${tail}`};
-K.hello=()=>{const h=new Date().getHours();const nm=(S.parent&&S.parent.name)||'';const v={nm:nm?' '+nm:'',nm2:nm?nm+K.josa(nm,'야')+', ':''};
+K.hello=()=>{const h=new Date().getHours();const nm=(S.parent&&S.parent.name)||'';/* 부를 때는 다온아 / 서아야 (다온이야 X) */
+  const c=K.callName(nm);const v={nm:c?', '+c:'',nm2:c?c+', ':''};
   return K.talk(h<11?'hiMorning':h>=19?'hiNight':'hiDay',v)};
 
 /* ---------- 목소리 ---------- */

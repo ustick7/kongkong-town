@@ -24,8 +24,12 @@ K.N = k => (K.IT[k]||[k,k])[1];
 /* ---------- 한국어 조사 ---------- */
 function hasBatchim(w){const c=w.charCodeAt(w.length-1);if(c<0xAC00||c>0xD7A3)return false;return (c-0xAC00)%28>0}
 function isRieul(w){const c=w.charCodeAt(w.length-1);return (c-0xAC00)%28===8}
-const JOSA={'이':['이','가'],'은':['은','는'],'을':['을','를'],'와':['과','와'],'로':['으로','로'],'랑':['이랑','랑'],'야':['이야','야']};
+/* '야'는 "~이야/~야"(이다), '아'는 부르는 말 "다온아/서아야" */
+const JOSA={'이':['이','가'],'은':['은','는'],'을':['을','를'],'와':['과','와'],'로':['으로','로'],'랑':['이랑','랑'],'야':['이야','야'],'아':['아','야']};
 K.josa=(n,j)=>{const p=JOSA[j];if(!p)return j;if(j==='로')return (hasBatchim(n)&&!isRieul(n))?p[0]:p[1];return hasBatchim(n)?p[0]:p[1]};
+/* 아이 이름 부르기: 다온 → 다온아(부를 때), 다온이(이름 뒤에 조사가 붙을 때: 다온이가, 다온이는). 받침 없는 이름은 서아야, 서아가 */
+K.callName=n=>n?n+K.josa(n,'아'):'';
+K.kidName=n=>n?(hasBatchim(n)?n+'이':n):'';
 /* [k] → 🍋레몬 ,  [k|을] → 🍋레몬을 */
 K.fmt=str=>{
   const re=/\[(\w+)(?:\|([^\]]+))?\]/g;
@@ -53,8 +57,11 @@ K.pick=a=>a[Math.floor(Math.random()*a.length)];
 K.pickN=(a,n)=>K.shuffle(a).slice(0,n);
 /* 보기 만들기: 정답 + 헷갈리는 오답들을 섞어서 */
 K.opts=(ans,pool,n=3)=>K.shuffle([ans].concat(K.pickN(pool.filter(x=>String(x)!==String(ans)),n-1)));
-/* 문제 묶음 만들기: 첫 문제는 같이 하는 연습, 나머지는 매번 새로 */
-/* 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같으면 다시 만들어요 */
+/* 문제 묶음 만들기: 첫 문제는 같이 하는 연습, 나머지는 매번 새로
+   - 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같은 건 피해요
+   - 같은 묶음 안에서 똑같거나 거의 같은 문제(숫자만 자리 바꾼 것, 그림만 바뀐 것)는 다시 내지 않아요
+   - 단계마다 최근에 낸 문제를 기억해서(이 기기에 저장), 다음에 할 때도 안 본 문제부터 내요.
+     다 본 문제뿐이면 가장 오래전에 본 것부터 내요 */
 K.ANSKEY={};
 K.ansKey=p=>{if(!p)return '';const f=K.ANSKEY[p.type];if(f)try{return String(f(p))}catch(e){}
   if(p.ans!=null)return JSON.stringify(p.ans);if(p.tilt!=null)return String(p.tilt);if(p.word)return p.word;return ''};
@@ -76,7 +83,7 @@ function rawSig(p){if(!p)return '';if(p.sig!=null)return String(p.sig);const f=K
 K.SIGKEY.sort=p=>p.prompt+'|'+(p.items||[]).map(x=>x.v+'>'+x.bin).sort().join(',');
 /* 푼 문제 기록: 단계마다 서명 → 마지막으로 본 날. 오늘·어제 본 문제는 되도록 다시 안 나와요 */
 K.today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
-const SEEN_DAYS=60,SEEN_MAX=250;
+const SEEN_DAYS=60,SEEN_MAX=400;
 K.seenOf=lk=>{const S=K.S.seen||(K.S.seen={});return S[lk]||(S[lk]={})};
 K.markSeen=p=>{if(!p||!p._lk||!p._sig||p.guided)return;const m=K.seenOf(p._lk),d=K.today();if(m[p._sig]===d)return;m[p._sig]=d;
   const ks=Object.keys(m);if(ks.length>SEEN_MAX){ks.sort((a,b)=>m[a]-m[b]).slice(0,ks.length-SEEN_MAX).forEach(k=>delete m[k])}K.save()};
@@ -86,7 +93,9 @@ K.pruneSeen=()=>{const S=K.S.seen;if(!S)return;const cut=K.today()-SEEN_DAYS;for
    - 전에 본 적 없는 문제를 먼저 고르고, 다 본 단계면 가장 오래전에 본 문제를 골라요
    - 같은 답이 연달아 나오면 아이가 생각 없이 찍게 돼서, 바로 앞 문제와 답이 같은 것도 피해요 */
 K.genLevel=null;
-K.makeSet=(n,fn,guidedFirst)=>{const out=[],used=new Set(),lk=K.genLevel,seen=lk?K.seenOf(lk):{};const tries=lk?60:30;
+/* K.genOnly=1 이면 한 문제만 만들어요 (여러 놀이를 섞을 때) */
+K.genOnly=0;
+K.makeSet=(n,fn,guidedFirst)=>{if(K.genOnly){n=1;guidedFirst=false}const out=[],used=new Set(),lk=K.genLevel,seen=lk?K.seenOf(lk):{};const tries=lk?60:30;
   for(let i=0;i<n;i++){const prev=out[i-1]&&K.ansKey(out[i-1]);let best=null,bs=Infinity;
     for(let t=0;t<tries;t++){let p;try{p=fn(i)}catch(e){if(t>=tries-1&&!best)throw e;continue}if(!p)continue;
       const sg=K.probSig(p);const last=seen[sg];
@@ -262,7 +271,7 @@ K.views.play=a=>{
   a.innerHTML=`<div class="screen play">${K.topbar(`${ar.name} · ${l.name}<div class="dots">${dots}</div>`,ar.tip?`<button class="icon-btn" data-a="tip" aria-label="부모님 팁">👪</button>`:'')}
    ${K.buddyRow()}<div class="board" id="board"></div><div class="tray" id="tray"></div><div class="actions" id="acts"></div></div>`;
   K.markSeen(p);const G=makeG(p);
-  const fn=ar.types[p.type];if(!fn)throw new Error('문제 종류 없음: '+p.type);fn(p,G);
+  const fn=((p._lv&&p._lv.area)||ar).types[p.type];if(!fn)throw new Error('문제 종류 없음: '+p.type);fn(p,G);
 };
 const ENC=['다시 한 번 살펴볼까? 고칠 곳을 고치고 <b>다 했어요</b>를 눌러 줘.','아깝다! 천천히 다시 생각해 보자. 💡 힌트도 있어.','괜찮아, 틀리면서 똑똑해지는 거야! 다시 해 볼까?'];
 function makeG(p){
