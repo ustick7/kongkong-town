@@ -1,104 +1,47 @@
-/* 돈콩 · 경제 (동전 세기, 값 치르기, 거스름돈, 필요한 것과 갖고 싶은 것) */
+/* 돈콩 · 경제 (단계 2 기준: 1,000원으로 350원짜리 지우개 2개를 사면?) */
 'use strict';
 (()=>{
-const {quiz,sort}=K.TYPES;
-K.css(`
-.coin{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-family:var(--f-disp);color:#5A4630;box-shadow:inset 0 0 0 3px rgba(0,0,0,.12),0 3px 0 rgba(0,0,0,.15);vertical-align:middle;flex:none}
-.coin.c10{width:42px;height:42px;font-size:15px;background:radial-gradient(circle at 35% 30%,#F3C79A,#C98A52)}
-.coin.c50{width:46px;height:46px;font-size:15px;background:radial-gradient(circle at 35% 30%,#F4F4F4,#B9BCC2)}
-.coin.c100{width:50px;height:50px;font-size:15px;background:radial-gradient(circle at 35% 30%,#FAFAFA,#AEB3BA)}
-.coin.c500{width:56px;height:56px;font-size:16px;background:radial-gradient(circle at 35% 30%,#FFFFFF,#A2A8B0)}
-.coin.c1000{width:86px;height:44px;border-radius:8px;font-size:16px;background:linear-gradient(135deg,#BFE3C2,#86C48C);color:#245A2B}
-.coins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-width:420px;margin:0 auto}
-.price{display:inline-flex;align-items:center;gap:6px;background:var(--s-yellow);border:3px solid var(--sun);border-radius:16px;padding:4px 12px;font-family:var(--f-disp);font-size:26px}
-.price .em{font-size:40px}
-.wallet{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;background:var(--s-tray);border-radius:22px;padding:10px}
-.wallet button{appearance:none;border:0;background:none;padding:2px;cursor:pointer;border-radius:50%}
-.wallet button:active{transform:scale(.92)}
-.paid{min-height:70px;border:3px dashed var(--blue);border-radius:18px;background:var(--s-blue);padding:8px}
-.paid .coin{cursor:pointer}
-.sum{font-family:var(--f-disp);font-size:20px;text-align:center;color:var(--blue-d)}
-.shelf{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-`);
-const won=n=>n.toLocaleString('ko-KR')+'원';
-const coin=v=>`<span class="coin c${v}">${v>=1000?v.toLocaleString():v}</span>`;
-const coinsHtml=list=>`<div class="coins">${list.sort((a,b)=>b-a).map(coin).join('')}</div>`;
-const amt=n=>({v:n,html:`<span class="ko" style="font-size:24px">${won(n)}</span>`});
-const amtOpts=(ans,step,k=4)=>{const s=new Set([ans]);let t=0;while(s.size<k&&t++<50){const d=K.pick([-2,-1,1,2])*step;if(ans+d>0)s.add(ans+d)}return K.shuffle([...s]).map(amt)};
-const ITEMS=[['🍬','사탕'],['🍭','막대사탕'],['🍪','쿠키'],['🧃','주스'],['✏️','연필'],['🎈','풍선'],['🍦','아이스크림'],['🥛','우유'],['🍙','주먹밥'],['📒','공책'],['🧸','곰 인형'],['🚗','장난감 차'],['🍞','빵'],['🧩','퍼즐'],['🖍️','크레파스']];
-
-/* 동전 세기 */
-function mkCount(kind){const set={c10:[10],c50:[10,50],c100:[10,50,100],c500:[100,500,50,10]}[kind];const n=K.ri(3,kind==='c10'?7:6);
-  const list=Array.from({length:n},()=>K.pick(set));const tot=list.reduce((a,b)=>a+b,0);
-  return {type:'quiz',skill:kind,prompt:'동전은 모두 얼마일까요?',show:coinsHtml(list),showSm:true,frame:[0],ans:[tot],opts:amtOpts(tot,kind==='c500'?100:10),wide:true,
-    hints:['<b>큰 동전</b>부터 세어 봐. 같은 동전끼리 묶으면 쉬워!',kind==='c10'?'10원짜리는 10, 20, 30… 하고 <b>10씩 뛰어</b> 세어.':'100원짜리는 100씩, 50원짜리는 50씩, 10원짜리는 10씩 이어서 세어 봐.'],
-    line:`맞아! 모두 ${won(tot)}!`,why:g=>g[0]===list.length*10?'동전 <b>개수</b>만 셌구나! 동전마다 쓰인 숫자를 더해야 해.':''}}
-
-/* 값 치르기: 지갑에서 동전을 눌러 내요 */
-function pay(p,G){const paid=[];
-  G.html(`<div class="qline"><span class="tag q">문제</span>${p.min?'<b>가장 적은 동전</b>으로 ':''}딱 맞게 돈을 내요</div>
-   <div style="text-align:center"><span class="price"><span class="em">${p.item[0]}</span>${p.item[1]} ${won(p.price)}</span></div>
-   <div class="paid" data-k="paid"><div class="coins" id="paidc"></div></div>${p.showSum?'<div class="sum" id="sum"></div>':''}
-   <div class="wallet" id="wal">${p.coins.map(v=>`<button data-v="${v}" aria-label="${v}원">${coin(v)}</button>`).join('')}</div>
-   <div class="muted" style="text-align:center;font-size:14px">지갑의 동전을 누르면 내고, 낸 동전을 누르면 다시 돌아와요</div>`);
-  G.hideTray();
-  const draw=()=>{K.$('#paidc').innerHTML=paid.map((v,i)=>`<span data-i="${i}">${coin(v)}</span>`).join('')||'<span class="muted">여기에 동전이 놓여요</span>';if(p.showSum)K.$('#sum').textContent='낸 돈: '+won(paid.reduce((a,b)=>a+b,0));G.edit()};
-  K.$('#wal').onclick=e=>{const b=e.target.closest('button');if(!b||G.P.done)return;if(paid.length>=15){K.say('동전이 너무 많아!');return}paid.push(+b.dataset.v);K.sfx.drop();draw()};
-  K.$('#paidc').onclick=e=>{const s=e.target.closest('[data-i]');if(!s||G.P.done)return;paid.splice(+s.dataset.i,1);K.sfx.pick();draw()};
-  const best=minCoins(p.price,p.coins);
-  G.answer({ready:()=>paid.length>0,hints:[p.min?'<b>큰 동전</b>부터 내 봐. 큰 동전을 쓸수록 동전 수가 적어져!':'큰 동전부터 내고, 모자라면 작은 동전을 더해 봐.','낸 동전을 큰 것부터 더해 보면서 <b>얼마 남았는지</b> 생각해 봐. 남은 만큼만 더 내면 돼!'],
-    check:()=>{const s=paid.reduce((a,b)=>a+b,0);const note=`${won(s)} (${paid.length}개)`;
-      if(s!==p.price)return {ok:false,note,why:s>p.price?`${won(s-p.price)} 더 냈어. 조금 빼 볼까?`:`${won(p.price-s)} 모자라!`};
-      if(p.min&&paid.length>best)return {ok:false,note,why:`돈은 딱 맞아! 그런데 동전 ${best}개로도 낼 수 있어. 큰 동전으로 바꿔 볼까?`};
-      return {ok:true,line:`딱 맞게 냈어! ${p.item[1]} 샀다!`}}});
-  draw();G.P.edits=0;G.say(p.min?'동전 개수를 가장 적게 해서 내 봐!':'지갑의 동전을 눌러서 딱 맞게 내 봐!');
-}
-function minCoins(n,coins){const cs=coins.slice().sort((a,b)=>b-a);let c=0;for(const v of cs){c+=Math.floor(n/v);n%=v}return c}
-function mkPay(kind){const it=K.pick(ITEMS);if(kind==='pay1')return {type:'pay',skill:'pay',item:it,price:K.ri(2,9)*10,coins:[10,50],showSum:true};
-  if(kind==='pay2')return {type:'pay',skill:'pay',item:it,price:K.ri(11,49)*10,coins:[10,50,100]};
-  return {type:'pay',skill:'paymin',item:it,price:K.pick([60,70,80,150,160,180,230,260,350,560,610,780]),coins:[10,50,100,500],min:true}}
-
-/* 거스름돈 */
-function mkChange(kind){const it=K.pick(ITEMS);let give,price;if(kind==='ch1'){give=100;price=K.ri(1,9)*10}else{give=K.pick([500,1000]);price=K.ri(1,give/100-1)*100+(Math.random()<.5?50:0)}
-  const ch=give-price;
-  return {type:'quiz',skill:kind,prompt:`${won(give)}을 내고 ${it[1]}${K.josa(it[1],'을')} 샀어요. 거스름돈은 얼마일까요?`,show:`<div class="shelf" style="align-items:center">${coin(give)}<span class="op" style="font-size:20px">내고</span><span class="price"><span class="em">${it[0]}</span>${won(price)}</span></div>`,frame:[0],ans:[ch],opts:amtOpts(ch,kind==='ch1'?10:100),wide:true,
-    hints:['낸 돈에서 물건값을 <b>빼면</b> 거스름돈이야.',`${won(price)}에서 ${won(give)}까지 ${kind==='ch1'?'10원':'100원'}씩 <b>이어 세어</b> 봐.`],line:`맞아! ${won(give)} − ${won(price)} = ${won(ch)}`,
-    why:g=>g[0]===price?'그건 물건값이야! 돌려받는 돈을 찾아야 해.':''}}
-
-/* 필요한 것 / 갖고 싶은 것 */
-const NEED=[['💧','물'],['🍚','밥'],['🪥','칫솔'],['👕','옷'],['💊','약'],['🧼','비누'],['👟','신발'],['🛏️','이불'],['📒','공책'],['🥛','우유']];
-const WANT=[['🧸','인형'],['🎮','게임기'],['🍭','사탕'],['🎈','풍선'],['🤖','로봇 장난감'],['🍦','아이스크림'],['🦄','스티커'],['🪀','요요'],['🎠','놀이공원'],['🍫','초콜릿']];
-function mkNeed(){const items=K.pickN(NEED,3).map(x=>({v:x[1],html:x[0],label:x[1],bin:0})).concat(K.pickN(WANT,3).map(x=>({v:x[1],html:x[0],label:x[1],bin:1})));
-  return {type:'sort',skill:'need',prompt:'꼭 <b>필요한 것</b>과 <b>갖고 싶은 것</b>으로 나눠요',bins:['꼭 필요해요 ✅','갖고 싶어요 💭'],items:K.shuffle(items),
-    hints:['이게 <b>없으면</b> 생활하기 힘들까? 그러면 꼭 필요한 거야.','없어도 괜찮지만 있으면 신나는 건 갖고 싶은 거야.'],line:'잘 나눴어! 돈은 꼭 필요한 것부터 쓰는 거야.'}}
-function mkCheap(){const its=K.pickN(ITEMS,3);const pr=K.pickN([150,200,250,300,350,400,450,500,600,700,800],3);const m=Math.min(...pr),i=pr.indexOf(m);
-  return {type:'quiz',skill:'cheap',prompt:'가장 <b>싼</b> 물건을 칸에 놓아요',show:`<div class="shelf">${its.map((x,j)=>`<span class="price"><span class="em">${x[0]}</span>${won(pr[j])}</span>`).join('')}</div>`,showSm:true,frame:[0],ans:[its[i][1]],
-    opts:its.map(x=>({v:x[1],html:`<span class="em">${x[0]}</span>`,label:x[1]})),hints:['싸다는 건 돈이 <b>적게</b> 든다는 뜻이야.','값에서 백의 자리 숫자를 먼저 비교해 봐.'],line:`맞아! ${its[i][1]}${K.josa(its[i][1],'이')} ${won(m)}으로 가장 싸!`}}
-function mkCan(){const have=K.pick([300,500,700,1000]);const its=K.pickN(ITEMS,6);const pr=its.map(()=>K.ri(1,12)*100);
-  if(!pr.some(x=>x<=have))pr[0]=have-100;if(!pr.some(x=>x>have))pr[1]=have+200;
-  return {type:'sort',skill:'can',prompt:`내 돈은 <b>${won(have)}</b>이에요. 살 수 있는 것과 없는 것을 나눠요`,show:coinsHtml(have===1000?[1000]:have===700?[500,100,100]:have===500?[500]:[100,100,100]),bins:['살 수 있어요 🛒','못 사요 🙅'],
-    items:its.map((x,j)=>({v:x[1],html:x[0],label:`${x[1]} ${won(pr[j])}`,bin:pr[j]<=have?0:1})),hints:[`물건값이 ${won(have)}보다 <b>작거나 같으면</b> 살 수 있어.`,'백의 자리 숫자를 내 돈과 비교해 봐.'],line:'잘했어! 가진 돈 안에서 고르는 게 똑똑한 소비야.'}}
-
-const S=(n,fn)=>()=>K.makeSet(n,fn);
-K.area('econ',{id:'coin',name:'동전 세기',desc:'모두 얼마일까?',emoji:'🪙',color:'#FFF1B8',hello:'동전이 모두 얼마인지 세어 볼까?',types:{quiz},
-  skills:{c10:'10원 세기',c50:'50원 섞어 세기',c100:'100원까지 세기',c500:'500원까지 세기'},
-  tip:{t:'큰 동전부터',b:`<p>아이들은 <b>동전 개수</b>를 세는 실수를 많이 해요. 동전마다 쓰인 숫자를 보고 큰 동전부터 묶어서 세게 해 주세요.</p><p>진짜 동전으로 놀아 보면 더 좋아요.</p>`},
-  levels:[{id:'l1',name:'10원 세기',desc:'10씩 뛰어 세요',emoji:'🟤',gen:S(5,()=>mkCount('c10'))},
-   {id:'l2',name:'50원 섞기',desc:'50과 10',emoji:'⚪',gen:S(5,()=>mkCount('c50'))},
-   {id:'l3',name:'100원까지',desc:'100, 50, 10',emoji:'💯',gen:S(5,()=>mkCount('c100'))},
-   {id:'l4',name:'500원까지',desc:'큰 동전',emoji:'💰',gen:S(5,()=>mkCount('c500'))}]});
-K.area('econ',{id:'shop',name:'콩콩 가게',desc:'값 치르기, 거스름돈',emoji:'🏪',color:'#E3F6E0',hello:'콩콩 가게에 어서 와! 물건을 사 볼까?',types:{pay,quiz},
-  skills:{pay:'딱 맞게 내기',paymin:'적은 동전으로 내기',ch1:'100원 거스름돈',ch2:'큰돈 거스름돈'},
-  tip:{t:'가게 놀이',b:`<p>값을 딱 맞게 내기 → 적은 동전으로 내기 → 거스름돈 순서로 어려워져요. 집에서 가게 놀이를 하면 금방 늘어요.</p><div class="say-line">100원을 냈는데 70원짜리를 사면 얼마를 돌려받아?</div>`},
-  levels:[{id:'l1',name:'딱 맞게 내기',desc:'10원, 50원',emoji:'🍬',gen:S(5,()=>mkPay('pay1'))},
-   {id:'l2',name:'100원도 써요',desc:'조금 비싼 물건',emoji:'🧃',gen:S(5,()=>mkPay('pay2'))},
-   {id:'l3',name:'적은 동전으로',desc:'큰 동전부터',emoji:'🧠',gen:S(5,()=>mkPay('min'))},
-   {id:'l4',name:'거스름돈 (100원)',desc:'얼마 돌려받지?',emoji:'🔁',gen:S(5,()=>mkChange('ch1'))},
-   {id:'l5',name:'거스름돈 (큰돈)',desc:'500원, 1000원',emoji:'💵',gen:S(5,()=>mkChange('ch2'))}]});
-K.area('econ',{id:'smart',name:'똑똑한 소비',desc:'필요한 것 먼저',emoji:'🛒',color:'#FFE6F0',hello:'돈을 어떻게 쓰면 좋을까?',types:{quiz,sort},
-  skills:{need:'필요와 욕구 구분',cheap:'값 비교',can:'예산 안에서 고르기'},
-  tip:{t:'필요한 것과 갖고 싶은 것',b:`<p>경제 교육의 첫걸음은 <b>꼭 필요한 것</b>과 <b>갖고 싶은 것</b>을 나누는 거예요. 정답이 하나가 아닐 수 있으니 아이의 이유를 들어 주세요.</p><div class="say-line">이게 없으면 어떻게 될까?</div>`},
-  levels:[{id:'l1',name:'필요해? 갖고 싶어?',desc:'두 바구니로',emoji:'🧺',gen:S(4,mkNeed)},
-   {id:'l2',name:'가장 싼 물건',desc:'값 비교하기',emoji:'🏷️',gen:S(5,mkCheap)},
-   {id:'l3',name:'살 수 있을까?',desc:'내 돈 안에서',emoji:'👛',gen:S(4,mkCan)}]});
+const {ri,pick,pickN,shuffle,josa}=K;const won=n=>n.toLocaleString('ko-KR')+'원',b=n=>`<b>${n}</b>`,w=n=>b(won(n));
+const R=(p,ans,o)=>Object.assign({prompt:p,ans:[].concat(ans),unit:'원'},o);
+K.css(`.coin{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-family:var(--f-disp);color:#5A4630;box-shadow:inset 0 0 0 3px rgba(0,0,0,.12),0 3px 0 rgba(0,0,0,.15);flex:none}
+.coin.c10{width:42px;height:42px;font-size:15px;background:radial-gradient(circle at 35% 30%,#F3C79A,#C98A52)}.coin.c50{width:46px;height:46px;font-size:15px;background:radial-gradient(circle at 35% 30%,#F4F4F4,#B9BCC2)}
+.coin.c100{width:50px;height:50px;font-size:15px;background:radial-gradient(circle at 35% 30%,#FAFAFA,#AEB3BA)}.coin.c500{width:56px;height:56px;font-size:16px;background:radial-gradient(circle at 35% 30%,#FFF,#A2A8B0)}
+.coin.c1000{width:92px;height:46px;border-radius:8px;font-size:17px;background:linear-gradient(135deg,#BFD9EE,#86AECB);color:#1F4560}`);
+const coins=l=>l.slice().sort((x,y)=>y-x).map(v=>`<span class="coin c${v}">${v}</span>`).join('');
+const IT=[['✏️','연필','자루'],['🧽','지우개','개'],['📒','공책','권'],['🍬','사탕','개'],['🍪','쿠키','개'],['🥛','우유','개'],['🧃','주스','개'],['🎈','풍선','개'],['📏','자','개'],['🍡','떡꼬치','개'],['🖍️','색연필','자루'],['🍩','도넛','개'],['🍌','바나나','개'],['🏷️','스티커','장']];
+const NM=['민지','준우','서연','지호','하은','도윤','수아','예준'];const kid=()=>K.kidName(pick(NM));const p50=(a,z)=>ri(a/50,z/50)*50,p100=(a,z)=>ri(a/100,z/100)*100;
+function count(st){const set=[0,[100,50,10],[500,100,50,10],[1000,500,100,50,10],[1000,500,100,50]][st];const l=[];set.forEach(v=>{const n=v===1000?ri(1,2):v===500?ri(1,st>=3?3:2):ri(1,v===100?4:3);for(let i=0;i<n;i++)l.push(v)});const t=l.reduce((a,c)=>a+c,0);
+  if(st>=2&&Math.random()<.35){const goal=Math.ceil((t+30)/500)*500;return R(`${w(goal)}이 되려면 얼마가 더 필요할까요?`,goal-t,{show:coins(l),q:won(t)+' 있음',sig:'need'+l.join(),hints:['지금 얼마 있는지 먼저 세어 봐.',`지금은 ${won(t)}이 있어.`]})}
+  return R('돈은 모두 얼마일까요?',t,{show:coins(l),q:l.join('+'),sig:l.join(),hints:['<b>큰돈</b>부터 차례로 세어 봐.','50원짜리 2개는 100원이야.'],line:`맞아! ${won(t)}!`})}
+function change(st){const [x,y]=pickN(IT,2);const pay=st===1?pick([500,1000]):st===2?1000:st===3?pick([2000,3000]):5000;let p,n,q,m,t;do{p=st===1?p50(150,pay-100):st===2?p50(150,450):p50(250,900);n=st===1?1:ri(2,st<=2?3:4);q=p50(100,st===2?500:900);m=st===4?ri(1,3):1;t=p*n+(st>=3?q*m:0)}while(t>=pay||pay-t<50);
+  const buy=st>=3?`${w(p)}짜리 ${x[1]} ${b(n)}${x[2]}${josa(x[2],'와')} ${w(q)}짜리 ${y[1]} ${b(m)}${y[2]}${josa(y[2],'을')}`:`${w(p)}짜리 ${x[1]} ${b(n)}${x[2]}${josa(x[2],'을')}`;
+  if(st===2&&Math.random()<.35){let z=p50(100,950-p);return R(`${w(1000)}으로 ${w(p)}짜리 ${x[1]} 1${x[2]}${josa(x[2],'와')} ${w(z)}짜리 ${y[1]} 1${y[2]}${josa(y[2],'을')} 샀어요. 얼마가 남을까요?`,1000-p-z,{hints:['산 물건값을 먼저 더해 봐.',`물건값은 모두 ${won(p+z)}이야.`]})}
+  return R(`${w(pay)}으로 ${buy} 샀어요. 얼마가 남을까요?`,pay-t,{show:st>=3?'':`<span style="font-size:46px">${x[0].repeat(n)}</span>`,hints:['산 물건값을 먼저 모두 더해 봐.',`물건값은 모두 ${won(t)}이야.`],line:`맞아! ${won(pay-t)}이 남아!`,why:g=>g[0]===t?'그건 물건값이야. 남은 돈을 물었어!':n>1&&g[0]===pay-p?`${n}${x[2]}${josa(x[2],'을')} 샀어!`:''})}
+function many(st){const x=pick(IT),p=st===1?p100(100,300):st===2?p50(150,350):p50(250,650),have=st===1?1000:st===2?pick([1000,1500]):pick([2000,3000]);const n=Math.floor(have/p),r=have-n*p;
+  if(st>=3){const y=pick(IT.filter(z=>z!==x)),k=ri(2,4),q=p50(300,800),z=ri(1,3),left=pick([50,100,150,200]);const tot=q*z+p*k+left;return R(`${w(tot)}으로 ${w(q)}짜리 ${y[1]} ${b(z)}${y[2]}${josa(y[2],'와')} ${w(p)}짜리 ${x[1]} 몇 ${x[2]}${josa(x[2],'을')} 샀더니 ${w(left)}이 남았어요. ${x[1]}${josa(x[1],'은')} 몇 ${x[2]} 샀을까요?`,k,{unit:x[2],hints:['남은 돈과 '+y[1]+' 값을 먼저 빼 봐.',`${x[1]} 값으로 쓴 돈은 ${won(p*k)}이야.`]})}
+  return R(`${x[1]} 1${x[2]}에 ${w(p)}이에요. ${w(have)}으로 가장 많이 사면 몇 ${x[2]}${josa(x[2],'을')} 사고 얼마가 남을까요?`,[n,r],{show:`<span style="font-size:46px">${x[0]}</span>`,frame:[0,x[2],1,'원 남음'],hints:[`${p}씩 더해 가다가 ${have}원을 넘기 전에 멈춰 봐.`,`2${x[2]}면 ${won(2*p)}, 3${x[2]}면 ${won(3*p)}!`],line:`맞아! ${n}${x[2]} 사고 ${won(r)}이 남아!`})}
+function save(st){const d=st===1?100:st===2?pick([150,200,250,300]):pick([300,350,400,450]),n=ri(4,st===1?9:8),h=st===1?0:p100(200,900);const g=kid(),it=pick(['장난감 차','인형','퍼즐','동화책','공','머리핀','색연필 세트']);
+  const T=[()=>R(`${g}는 날마다 ${w(d)}씩 ${b(n)}일 동안 저금했어요.${h?` 저금통에는 처음에 ${w(h)}이 있었어요.`:''} 지금 모두 얼마일까요?`,d*n+h,{hints:[`${d}원씩 ${n}번 더해 봐.`,`${n}일 동안 모은 돈은 ${won(d*n)}!`]}),
+   ()=>R(`${it} 값은 ${w(d*n+h)}이에요. ${g}는 ${h?`${w(h)}을 가지고 있고, `:''}날마다 ${w(d)}씩 모아요. 며칠 뒤에 살 수 있을까요?`,n,{unit:'일',hints:[h?'더 모아야 할 돈이 얼마인지 먼저 구해 봐.':`${d}원씩 몇 번 모으면 될까?`,`더 모을 돈은 ${won(d*n)}이야.`]})];
+  if(st>=2)T.push(()=>{const u=p100(200,800),v=p100(100,600),s=u+v+2*p100(100,500);return R(`용돈 ${w(s)}을 받아 간식에 ${w(u)}, 준비물에 ${w(v)}을 썼어요. 남은 돈의 <b>절반</b>을 저금하면 얼마일까요?`,(s-u-v)/2,{hints:['남은 돈부터 구해 봐.',`남은 돈은 ${won(s-u-v)}!`]})});
+  return pick(T)()}
+function book(st){const s=p100(st*500,st*700+500);const rows=[];let cur=s;const n=st===1?2:3;for(let i=0;i<n;i++){const inc=i>0&&Math.random()<.35;const a=st>=3?p50(150,650):p100(100,400);if(!inc&&cur-a<0)return book(st);cur+=inc?a:-a;rows.push([inc?pick(['심부름 값','할머니 용돈','재활용 돈']):pick(['간식','연필','스티커','버스비','선물','공책']),inc,a,cur])}
+  const h=st===1?[[n-1,3]]:pick([[[n-1,3]],[[ri(0,n-1),2]],[[0,3],[n-1,3]]]);const cell=(i,j,v)=>{const k=h.findIndex(x=>x[0]===i&&x[1]===j);return k>=0?`{{${k}}}`:v.toLocaleString()};
+  return R('용돈 기입장의 빈칸을 채워요',h.map(([i,j])=>rows[i][j]),{layout:`<table class="dtab" style="font-size:16px"><tr><th>한 일</th><th>들어온 돈</th><th>나간 돈</th><th>남은 돈</th></tr><tr><td>처음</td><td></td><td></td><td>${s.toLocaleString()}</td></tr>${rows.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]?cell(i,2,r[2]):''}</td><td>${r[1]?'':cell(i,2,r[2])}</td><td>${cell(i,3,r[3])}</td></tr>`).join('')}</table>`,q:`처음 ${s}, `+rows.map(r=>r[0]+(r[1]?'+':'−')+r[2]).join(', '),sig:s+rows.join('|')+h.join(),hints:['들어온 돈은 더하고, 나간 돈은 빼.','바로 윗줄의 남은 돈부터 시작해!'],line:'맞아! 용돈 기입장을 잘 썼어!'})}
+function cheap(st){const x=pick(IT),p=p50(st*100+50,st*150+300),n=ri(2,st===1?2:st===2?3:5),off=pick([50,100,150]);const set=p*n-off;
+  if(st>=3&&Math.random()<.5){const m=n+ri(1,2),u=p50(150,400),v=u-50;return R(`가 가게는 ${x[1]} ${b(n)}${x[2]}에 ${w(u*n)}, 나 가게는 ${b(m)}${x[2]}에 ${w(v*m)}이에요. 더 싼 가게에서는 1${x[2]}에 얼마일까요?`,v,{hints:['1개 값이 얼마인지 가게마다 구해 봐.',`가 가게는 1${x[2]}에 ${won(u)}이야.`]})}
+  return R(`${x[1]} 1${x[2]}에 ${w(p)}이에요. ${b(n)}${x[2]} 묶음은 ${w(set)}이에요. 묶음으로 사면 하나씩 ${n}${x[2]} 살 때보다 얼마가 더 쌀까요?`,off,{hints:[`하나씩 ${n}${x[2]} 사면 얼마일까?`,`하나씩 사면 ${won(p*n)}이야.`],line:`맞아! ${won(off)} 더 싸!`})}
+/* 경제 생각: [단계, 질문, 답, 오답 셋] */
+const Q=[[1,'비가 오는데 우산이 없어요. 가진 돈으로 하나만 산다면 무엇을 먼저 사야 할까요?','우산',['장난감','사탕','스티커']],[1,'돈을 쓰지 않고 모아 두는 것을 무엇이라고 할까요?','저금',['심부름','선물','구경']],[1,'가게에서 물건을 사고 돈을 냈을 때, 확인하려고 받는 종이는?','영수증',['편지','지도','입장권']],[1,'돈을 안전하게 맡기고 찾을 수 있는 곳은?','은행',['우체통','도서관','놀이터']],[1,'물건값보다 돈을 많이 냈을 때 돌려받는 돈은?','거스름돈',['용돈','세뱃돈','저금']],[1,'꼭 필요한 물건과 갖고 싶은 물건 중 무엇을 먼저 사는 게 좋을까요?','꼭 필요한 물건',['갖고 싶은 물건','친구가 산 물건','가장 비싼 물건']],
+[2,'집에 똑같은 지우개가 3개 있는데 문구점에서 또 사고 싶어요. 어떻게 하는 게 좋을까요?','집에 있는 것을 먼저 써요',['예쁘니까 또 사요','친구 것까지 사요','돈을 빌려서 사요']],[2,'딸기가 많이 나는 봄에는 딸기 값이 어떻게 되기 쉬울까요?','싸져요',['비싸져요','돈을 안 받아요','팔지 않아요']],[2,'빵 굽는 사람, 버스 기사처럼 일을 하고 받는 것은?','돈(월급)',['벌점','숙제','영수증']],[2,'용돈 기입장을 쓰면 가장 좋은 점은?','돈을 어디에 썼는지 알 수 있어요',['돈이 저절로 늘어나요','물건을 공짜로 받아요','글씨가 커져요']],[2,'물건을 사기 전에 여러 가게의 값을 견주어 보는 까닭은?','더 좋은 값에 사려고',['시간을 보내려고','가장 비싸게 사려고','가게 이름을 외우려고']],[2,'옛날 사람들이 돈 없이 쌀과 생선을 서로 바꾼 것을 무엇이라고 할까요?','물물교환',['저금','세일','심부름']],[2,'산 장난감이 처음부터 고장 나 있어요. 가게에 갈 때 꼭 가져가야 하는 것은?','영수증과 장난감',['저금통','새 장난감','일기장']],
+[3,'갖고 싶은 장난감을 사려고 간식을 안 샀어요. 이때 포기한 것은 무엇일까요?','간식',['장난감','돈','시간']],[3,'눈이 많이 오는 날 장갑 가게에 손님이 몰렸어요. 장갑이 모자라면 값은 어떻게 되기 쉬울까요?','올라가요',['내려가요','그대로 0원이에요','사라져요']],[3,'은행에 돈을 맡기면 조금 더 붙여서 돌려주는 돈은?','이자',['벌금','거스름돈','입장료']],[3,'"1개 사면 1개 더!"라고 해서 필요 없는 물건을 샀어요. 이 일에 대한 바른 생각은?','필요 없는 물건이면 싸도 낭비예요',['무조건 이득이에요','많이 살수록 돈을 벌어요','돈을 안 쓴 것과 같아요']],[3,'광고를 볼 때 바른 태도는?','정말 그런지 따져 보고 결정해요',['나온 말을 모두 믿어요','광고한 것은 꼭 사요','친구에게 사라고 해요']],[3,'학교, 도로, 소방서를 만들 때 쓰려고 국민이 내는 돈은?','세금',['용돈','이자','거스름돈']],
+[4,'빌린 돈을 갚기로 한 날에 꼭 갚아야 하는 가장 큰 까닭은?','약속을 지켜야 믿음이 생기니까',['돈이 무거우니까','빌린 돈은 못 쓰니까','은행이 닫으니까']],[4,'레모네이드를 1컵 만드는 데 200원이 들어 500원에 팔았어요. 1컵을 팔면 번 돈은?','300원',['200원','500원','700원']],[4,'똑같은 사과인데 태풍으로 사과가 많이 떨어진 해에 더 비싸진 까닭은?','팔 수 있는 사과가 줄어서',['사과가 더 커져서','사람들이 사과를 싫어해서','가게가 많아져서']],[4,'나라마다 돈이 달라서 여행 갈 때 바꾸는 것을 무엇이라고 할까요?','환전',['저축','할인','배달']]];
+const think=st=>{const [,q,a,o]=pick(Q.filter(x=>x[0]===st||x[0]===st-1||(st===1&&x[0]===2)));return {type:'pick',prompt:q,ans:a,opts:shuffle([a].concat(o)),sig:q,hints:['내가 그 가게에 있다고 생각해 봐.','아닌 것부터 하나씩 지워 봐.'],line:`맞아! ${a}!`}};
+const sl=s=>`<div class="say-line">${s}</div>`;
+K.newArea('econ',{id:'buy',name:'물건 사기',desc:'얼마를 내고 얼마가 남을까?',emoji:'🏪',color:'#E3F6E0',hello:'콩콩 가게에 어서 와! 돈을 잘 세어 봐.',
+  tip:{t:'물건값부터 모두 더하기',b:`<p>남은 돈을 구하기 전에 산 물건값을 먼저 더하게 해 주세요. 진짜 동전으로 해 보면 더 좋아요.</p>${sl('두 개를 사면 얼마를 내야 할까?')}`},
+  levels:[{id:'change',name:'얼마가 남을까',desc:'1,000원으로 2개 사기',emoji:'🧾',mk:change},{id:'count',name:'돈 세기',desc:'동전과 지폐',emoji:'🪙',mk:count},{id:'many',name:'몇 개 살 수 있을까',desc:'가장 많이 사면?',emoji:'🛒',mk:many},{id:'cheap',name:'어느 쪽이 쌀까',desc:'묶음과 하나',emoji:'🏷️',mk:cheap}]});
+K.newArea('econ',{id:'plan',name:'용돈과 저금',desc:'모으고, 적고, 생각하기',emoji:'🐷',color:'#FFF1B8',
+  tip:{t:'용돈 기입장 함께 쓰기',b:`<p>받은 돈, 쓴 돈, 남은 돈을 진짜 공책에도 적어 보세요.</p>${sl('이건 꼭 필요한 걸까, 갖고 싶은 걸까?')}`},
+  levels:[{id:'save',name:'저금하기',desc:'며칠이면 살 수 있을까?',emoji:'🐷',mk:save},{id:'book',name:'용돈 기입장',desc:'빈칸 채우기',emoji:'📒',mk:book},{id:'think',name:'똑똑한 생각',desc:'돈에 대해 생각해요',emoji:'💡',mk:think,n:5}]});
 })();

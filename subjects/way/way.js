@@ -1,115 +1,45 @@
-/* 길콩 · 위치와 방향 (왼쪽·오른쪽, 위·아래·앞·뒤, 화살표 길 찾기) */
+/* 길콩 · 위치와 방향 (단계 2 기준: 오른쪽 3칸, 위로 2칸, 왼쪽 1칸 간 곳 찾기) */
 'use strict';
 (()=>{
-const {quiz}=K.TYPES;
-K.css(`
-.lrrow{display:flex;gap:6px;justify-content:center;align-items:flex-end;font-size:46px;line-height:1.1;font-family:var(--f-emoji);flex-wrap:nowrap}
-.lrrow span{display:flex;flex-direction:column;align-items:center}
-.lrrow small{font-family:var(--f-disp);font-size:13px;color:var(--muted);opacity:0;transition:opacity .3s}
-.lrrow.num small{opacity:1}
-.lrlab{display:flex;justify-content:space-between;font-family:var(--f-disp);font-size:18px;color:var(--blue-d);opacity:0;transition:opacity .4s;padding:0 4px}
-.lrlab.on{opacity:1}
-.shelf3{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:0;margin:0 auto;border:5px solid var(--wood);border-radius:10px;background:var(--s-wood)}
-.shelf3 span{display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid var(--wood);font-family:var(--f-emoji)}
-.queue{display:flex;align-items:flex-end;gap:4px;justify-content:center;font-size:42px;font-family:var(--f-emoji)}
-.queue .flag{font-family:var(--f-disp);font-size:15px;color:var(--orange-d);display:flex;flex-direction:column;align-items:center}
-.grid-map{display:grid;gap:4px;margin:0 auto;background:var(--s-green);padding:6px;border-radius:16px;position:relative}
-.grid-map i{width:var(--gc);height:var(--gc);border-radius:10px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--gc)*.62);font-family:var(--f-emoji);position:relative}
-.grid-map i.rock{background:transparent}
-.grid-map i.step:after{content:'';position:absolute;width:30%;height:30%;border-radius:50%;background:var(--orange);opacity:.75}
-.grid-map i.bad{box-shadow:inset 0 0 0 3px var(--red)}
-.arrows{display:flex;flex-wrap:nowrap;gap:5px;justify-content:center}
-.arrows .slot{min-width:0;width:58px;flex:0 1 58px;aspect-ratio:1/1;min-height:0;padding:2px}
-.arrows .slot .stuck{font-size:30px}
-`);
-const ANI=['🐶','🐱','🐰','🐻','🐼','🐸','🐷','🦊','🐯','🐨','🐵','🐤'];
-const FR=['🍎','🍌','🍇','🍓','🍉','🍒','🍑','🥕','🍄','🌽','🧁','🍪'];
-const NAME={'🐶':'강아지','🐱':'고양이','🐰':'토끼','🐻':'곰','🐼':'판다','🐸':'개구리','🐷':'돼지','🦊':'여우','🐯':'호랑이','🐨':'코알라','🐵':'원숭이','🐤':'병아리',
- '🍎':'사과','🍌':'바나나','🍇':'포도','🍓':'딸기','🍉':'수박','🍒':'체리','🍑':'복숭아','🥕':'당근','🍄':'버섯','🌽':'옥수수','🧁':'컵케이크','🍪':'쿠키'};
-const nm=e=>NAME[e]||e;
-const em=e=>({v:e,html:`<span class="em">${e}</span>`,label:nm(e)});
-const LR=[{v:'L',html:'<span class="ko">⬅️ 왼쪽</span>'},{v:'R',html:'<span class="ko">오른쪽 ➡️</span>'}];
-const row=(items,num)=>`<div class="lrrow ${num?'':''}" id="row">${items.map((e,i)=>`<span>${e}<small>${i+1}</small></span>`).join('')}</div><div class="lrlab" id="lrlab"><span>⬅️ 왼쪽</span><span>오른쪽 ➡️</span></div>`;
-const showLab=()=>{const l=K.$('#lrlab');l&&l.classList.add('on')};
-const handHint='밥 먹을 때 <b>숟가락을 드는 손</b> 쪽이 오른쪽이야. 그 손을 들어 보고 화면을 봐!';
-
-/* 왼쪽·오른쪽 */
-function mkLR(kind){const pool=K.shuffle(Math.random()<.5?ANI:FR);
-  if(kind==='side'){const [a,b]=pool;const aLeft=Math.random()<.5;const items=aLeft?[a,b]:[b,a];
-    return {type:'quiz',skill:'side',prompt:`${a} ${nm(a)}${K.josa(nm(a),'은')} ${b} ${nm(b)}의 어느 쪽에 있나요?`,show:row(items),frame:[0],ans:[aLeft?'L':'R'],opts:LR,wide:true,
-      hints:[handHint,()=>{showLab();K.say('화면 아래에 왼쪽, 오른쪽을 적어 줬어!')}],line:`맞아! ${nm(a)}${K.josa(nm(a),'은')} ${nm(b)}의 ${aLeft?'왼쪽':'오른쪽'}에 있어!`,
-      why:()=>'반대쪽이야! 오른손을 들고 다시 봐.'}}
-  const items=pool.slice(0,5);
-  if(kind==='next'){const i=K.ri(1,3),dir=Math.random()<.5?'L':'R';const ans=items[dir==='L'?i-1:i+1],wrongSide=items[dir==='L'?i+1:i-1];
-    return {type:'quiz',skill:'next',prompt:`${items[i]} ${nm(items[i])}의 <b>바로 ${dir==='L'?'왼쪽':'오른쪽'}</b>에 있는 것을 칸에 놓아요`,show:row(items),frame:[0],ans:[ans],opts:items.filter(x=>x!==items[i]).map(em),
-      hints:[`먼저 ${items[i]}를 찾아 손가락을 올려. 그다음 ${dir==='L'?'왼쪽':'오른쪽'}으로 한 칸만 가 봐!`,()=>{showLab();K.say('왼쪽, 오른쪽을 아래에 적어 줬어!')}],line:`맞아! ${nm(items[i])}의 바로 ${dir==='L'?'왼쪽':'오른쪽'}은 ${nm(ans)}!`,
-      why:g=>g[0]===wrongSide?'반대쪽으로 갔어! 왼쪽과 오른쪽을 다시 확인해 봐.':''}}
-  const from=Math.random()<.5?'L':'R',n=K.ri(2,4);const ans=from==='L'?items[n-1]:items[5-n];const mirror=from==='L'?items[5-n]:items[n-1];
-  return {type:'quiz',skill:'nth',prompt:`<b>${from==='L'?'왼쪽':'오른쪽'}에서 ${n}번째</b>에 있는 것을 칸에 놓아요`,show:row(items),frame:[0],ans:[ans],opts:items.map(em),
-    hints:[`${from==='L'?'왼쪽':'오른쪽'} 끝에서부터 손가락으로 하나, 둘… 세어 봐.`,()=>{showLab();K.say('어느 쪽이 왼쪽인지 아래에 적어 줬어!')}],line:`맞아! ${from==='L'?'왼쪽':'오른쪽'}에서 ${n}번째는 ${nm(ans)}!`,
-    why:g=>g[0]===mirror&&mirror!==ans?'반대쪽 끝에서 셌구나! 어느 쪽에서 세는지 다시 봐.':''}}
-
-/* 위·아래 (선반) */
-function mkShelf(){const it=K.pickN(FR.concat(ANI),9);const c=K.ri(0,8),r=Math.floor(c/3),q=c%3;
-  const dirs=[['위',-1,0],['아래',1,0],['왼쪽',0,-1],['오른쪽',0,1]].filter(([,dr,dq])=>r+dr>=0&&r+dr<3&&q+dq>=0&&q+dq<3);
-  const [dn,dr,dq]=K.pick(dirs);const ans=it[(r+dr)*3+q+dq];const others=dirs.filter(d=>d[0]!==dn).map(([,a,b])=>it[(r+a)*3+q+b]);
-  const opts=K.shuffle([ans].concat(others.slice(0,2),K.pickN(it.filter(x=>x!==ans&&!others.includes(x)&&x!==it[c]),1)));
-  return {type:'quiz',skill:dn==='위'||dn==='아래'?'updown':'shelf',prompt:`${it[c]} ${nm(it[c])}의 <b>바로 ${dn}</b> 칸에 있는 것은?`,show:`<div class="shelf3">${it.map(e=>`<span>${e}</span>`).join('')}</div>`,frame:[0],ans:[ans],opts:opts.map(em),
-    hints:[`${it[c]}를 먼저 찾아. 거기서 <b>${dn}</b>로 한 칸만 움직여 봐!`,dn==='위'?'위는 하늘 쪽, 머리 쪽이야.':dn==='아래'?'아래는 땅 쪽, 발 쪽이야.':handHint],line:`맞아! ${nm(it[c])} 바로 ${dn}에는 ${nm(ans)}!`,
-    why:g=>others.includes(g[0])?'옆 칸으로 갔어! 방향을 다시 읽어 볼까?':''}}
-/* 앞·뒤 (줄 서기) */
-function mkQueue(){const it=K.pickN(ANI,5);const kind=K.pick(['behind','front','nth']);let q,ans,why='';
-  if(kind==='nth'){const n=K.ri(2,4);const back=Math.random()<.5;ans=back?it[5-n]:it[n-1];q=`<b>${back?'뒤':'앞'}에서 ${n}번째</b>에 서 있는 친구는?`;why=`${back?'뒤':'앞'}에서부터 세었는지 확인해 봐!`}
-  else{const i=K.ri(1,3);ans=kind==='behind'?it[i+1]:it[i-1];q=`${it[i]} ${nm(it[i])} <b>바로 ${kind==='behind'?'뒤':'앞'}</b>에 서 있는 친구는?`;why=`${nm(it[i])}에서 ${kind==='behind'?'뒤':'앞'}쪽으로 한 칸이야. 🚩가 있는 쪽이 앞이야!`}
-  return {type:'quiz',skill:'queue',prompt:`줄을 서 있어요. ${q}`,show:`<div class="queue"><span class="flag">🚩<span>맨 앞</span></span>${it.map(e=>`<span>${e}</span>`).join('')}<span class="flag">　<span>맨 뒤</span></span></div>`,frame:[0],ans:[ans],opts:it.map(em),
-    hints:['깃발 🚩이 있는 쪽이 <b>앞</b>이야. 줄의 맨 앞에 선 친구부터 차례대로 봐.','앞에 선 친구가 먼저 들어가고, 뒤에 선 친구는 기다려.'],line:`맞아! ${nm(ans)}!`,why:()=>why}}
-
-/* 화살표 길 찾기 */
-const DIR={U:[-1,0,'⬆️'],D:[1,0,'⬇️'],L:[0,-1,'⬅️'],R:[0,1,'➡️']};
-function bfs(n,rocks,s,g){const key=(r,c)=>r*n+c;const prev={};prev[key(...s)]=-1;const q=[s];while(q.length){const [r,c]=q.shift();if(r===g[0]&&c===g[1]){let k=key(r,c),d=0;while(prev[k]!==-1){k=prev[k];d++}return d}
-  for(const [dr,dc] of Object.values(DIR)){const nr=r+dr,nc=c+dc,k=key(nr,nc);if(nr<0||nc<0||nr>=n||nc>=n||rocks.has(k)||k in prev)continue;prev[k]=key(r,c);q.push([nr,nc])}}return -1}
-function mkPath(n,nr,minD,maxD){for(let t=0;t<200;t++){const s=[K.ri(0,n-1),K.ri(0,n-1)],g=[K.ri(0,n-1),K.ri(0,n-1)];const rocks=new Set();
-    while(rocks.size<nr){const k=K.ri(0,n*n-1);if(k!==s[0]*n+s[1]&&k!==g[0]*n+g[1])rocks.add(k)}
-    const d=bfs(n,rocks,s,g);if(d>=minD&&d<=maxD){const hero=K.pick(['🐰','🐶','🐻','🐱']),goal={'🐰':'🥕','🐶':'🦴','🐻':'🍯','🐱':'🐟'}[hero];
-      return {type:'path',skill:nr?'path2':'path1',n,rocks:[...rocks],s,g,d,hero,goal}}}
-  return {type:'path',skill:'path1',n:3,rocks:[],s:[0,0],g:[0,2],d:2,hero:'🐰',goal:'🥕'}}
-function path(p,G){const n=p.n,gc=n>4?46:n>3?54:64;const rocks=new Set(p.rocks);
-  G.html(`<div class="qline"><span class="tag q">문제</span>${p.hero}가 ${p.goal}까지 가려면? 화살표 <b>${p.d}개</b>를 순서대로 놓아요</div>
-   <div class="grid-map" id="gm" style="--gc:${gc}px;grid-template-columns:repeat(${n},var(--gc))">${Array.from({length:n*n},(_,k)=>{const r=Math.floor(k/n),c=k%n;
-     return `<i data-k="${k}" class="${rocks.has(k)?'rock':''}">${r===p.s[0]&&c===p.s[1]?p.hero:r===p.g[0]&&c===p.g[1]?p.goal:rocks.has(k)?'🪨':''}</i>`}).join('')}</div>
-   <div class="arrows" id="arr">${Array.from({length:p.d},(_,i)=>`<div class="slot" data-k="${i}">${i+1}</div>`).join('')}</div>`);
-  G.board.querySelectorAll('#arr .slot').forEach(el=>G.slot(el,'s'+el.dataset.k));
-  G.stickers(Object.entries(DIR).map(([k,v])=>({v:k,html:`<span class="em">${v[2]}</span>`})),'화살표를 끌어다 1번 칸부터 놓아요. 같은 화살표를 여러 번 써도 돼요');
-  const walk=v=>{let r=p.s[0],c=p.s[1];const steps=[];for(let i=0;i<p.d;i++){const a=v['s'+i];if(!a)break;const [dr,dc]=DIR[a.v];r+=dr;c+=dc;
-      if(r<0||c<0||r>=n||c>=n||rocks.has(r*n+c))return {steps,bad:true,at:[r,c]};steps.push([r,c])}return {steps,end:[r,c]}};
-  const trace=()=>{const v=G.vals;G.board.querySelectorAll('#gm i').forEach(i=>i.classList.remove('step','bad'));const w=walk(v);
-    w.steps.forEach(([r,c],i)=>K.later(()=>{const el=G.board.querySelector(`#gm i[data-k="${r*n+c}"]`);el&&el.classList.add('step');K.sfx.pick()},i*350));
-    if(w.bad)K.later(()=>{const [r,c]=w.at;const el=G.board.querySelector(`#gm i[data-k="${r*n+c}"]`);el&&el.classList.add('bad');K.say('여기서 막혔어! 바위나 벽에 부딪혔어.')},w.steps.length*350)};
-  G.onChange=()=>G.board.querySelectorAll('#gm i').forEach(i=>i.classList.remove('step','bad'));
-  G.answer({ready:v=>Array.from({length:p.d},(_,i)=>v['s'+i]).every(Boolean),
-    hints:[()=>{trace();G.say('지금 놓은 화살표대로 한 칸씩 따라가 볼게! 어디서 틀렸는지 봐.')},()=>{const dr=p.g[0]-p.s[0],dc=p.g[1]-p.s[1];G.say(`${p.goal}는 ${p.hero}보다 ${dc?`${Math.abs(dc)}칸 ${dc>0?'오른쪽':'왼쪽'}`:''}${dc&&dr?', ':''}${dr?`${Math.abs(dr)}칸 ${dr>0?'아래':'위'}`:''}에 있어. 바위는 돌아가야 해!`)}],
-    check:v=>{const w=walk(v);const note=Array.from({length:p.d},(_,i)=>DIR[v['s'+i].v][2]).join('');
-      if(!w.bad&&w.end[0]===p.g[0]&&w.end[1]===p.g[1]){trace();return {ok:true,line:`도착! ${p.hero}가 ${p.goal}를 찾았어!`}}
-      return {ok:false,note,why:w.bad?'가다가 바위나 벽에 부딪혀.':`${p.goal}까지 못 갔어.`}}});
-  G.say(p.say||`${p.hero}가 ${p.goal}까지 가는 길을 화살표로 알려 줘! 바위 🪨는 못 지나가.`);
-}
-
-const S=(n,fn)=>()=>K.makeSet(n,fn);
-K.area('way',{id:'lr',name:'왼쪽 오른쪽',desc:'어느 쪽에 있을까?',emoji:'↔️',color:'#E3F0FF',hello:'왼쪽, 오른쪽 놀이 해 볼까? 숟가락 드는 손이 오른쪽!',types:{quiz},
-  skills:{side:'왼쪽·오른쪽 구분',next:'바로 옆 찾기',nth:'몇 번째 세기'},
-  tip:{t:'몸으로 익히는 왼쪽·오른쪽',b:`<p>왼쪽·오른쪽은 <b>내 몸을 기준으로</b> 익혀요. 오른손에 스티커나 팔찌를 붙여 주면 헷갈릴 때 바로 확인할 수 있어요.</p><div class="say-line">숟가락 드는 손이 어느 손이지? 그쪽이 오른쪽!</div><p>마주 보고 있는 사람의 왼쪽·오른쪽은 반대라서 7살에게 어려워요. 처음엔 같은 방향을 보고 연습해 주세요.</p>`},
-  levels:[{id:'l1',name:'어느 쪽일까',desc:'왼쪽? 오른쪽?',emoji:'🖐️',gen:S(6,()=>mkLR('side'))},
-   {id:'l2',name:'바로 옆',desc:'바로 왼쪽, 바로 오른쪽',emoji:'👉',gen:S(6,()=>mkLR('next'))},
-   {id:'l3',name:'몇 번째',desc:'왼쪽에서 3번째',emoji:'🔢',gen:S(6,()=>mkLR('nth'))}]});
-K.area('way',{id:'pos',name:'위아래 앞뒤',desc:'선반과 줄 서기',emoji:'🧸',color:'#FFF1B8',hello:'위, 아래, 앞, 뒤! 어디에 있을까?',types:{quiz},
-  skills:{updown:'위·아래',shelf:'선반 옆 칸',queue:'앞·뒤'},
-  tip:{t:'자리 말하기',b:`<p>정리할 때 "책은 장난감 <b>위</b> 칸에", "신발은 문 <b>앞</b>에"처럼 위치 말을 자주 써 주세요.</p>`},
-  levels:[{id:'l1',name:'선반 위아래',desc:'바로 위, 바로 아래',emoji:'🗄️',gen:S(6,mkShelf)},
-   {id:'l2',name:'줄 서기',desc:'앞, 뒤, 몇 번째',emoji:'🚶',gen:S(6,mkQueue)}]});
-K.area('way',{id:'path',name:'길 찾기',desc:'화살표로 가는 길',emoji:'🗺️',color:'#E3F6E0',hello:'화살표로 길을 알려 줄까? 바위는 돌아가야 해!',types:{path},
-  skills:{path1:'화살표 길 찾기',path2:'바위 돌아가기'},
-  tip:{t:'코딩의 첫걸음',b:`<p>화살표 순서대로 움직이는 건 <b>코딩의 기초</b>예요. 아이가 손가락으로 한 칸씩 따라가며 말로 해 보게 해 주세요.</p><div class="say-line">오른쪽으로 한 칸, 그다음은?</div>`},
-  levels:[{id:'l1',name:'짧은 길',desc:'화살표 2~3개',emoji:'🐾',gen:S(5,()=>mkPath(3,0,2,3))},
-   {id:'l2',name:'바위 피하기',desc:'돌아가는 길',emoji:'🪨',gen:S(5,()=>mkPath(4,3,3,5))},
-   {id:'l3',name:'먼 길',desc:'화살표 5~7개',emoji:'🧭',gen:S(5,()=>mkPath(5,5,5,7))}]});
+const {ri,pick,pickN,shuffle,josa}=K;const b=n=>`<b>${n}</b>`;
+const PL=['🏫','🏥','🏪','🌳','⛲','🏦','🎡','🐶','🐱','🐰','🍎','🚌','📮','⛪','🏠','🚒','🍞','📚','🐻','🌷'];
+const DR=[['위로','⬆️',0,-1],['오른쪽으로','➡️',1,0],['아래로','⬇️',0,1],['왼쪽으로','⬅️',-1,0]];const CP=['북쪽','동쪽','남쪽','서쪽'];
+const at=(x,y)=>x+','+y;const NM=['민지','준우','서연','지호','하은','도윤','수아','예준'];const kid=()=>K.kidName(pick(NM));
+/* 지도 위를 걸어요: 같은 방향이나 바로 되돌아가는 방향은 연달아 안 나와요 */
+function walk(w,h,n,mx,turny){for(;;){let x=ri(0,w-1),y=ri(0,h-1);const s=[x,y],mv=[],seen=new Set([at(x,y)]);let last=-1,ok=true;for(let i=0;i<n;i++){const c=shuffle([0,1,2,3]).filter(d=>last<0||(d-last)%2!==0).map(d=>{const m=d%2?(DR[d][2]>0?w-1-x:x):(DR[d][3]>0?h-1-y:y);return [d,Math.min(mx,m)]}).filter(d=>d[1]>0);if(!c.length){ok=false;break}const [d,m]=c[0];const k=ri(1,m);x+=DR[d][2]*k;y+=DR[d][3]*k;mv.push([d,k]);last=d}
+  if(ok&&at(x,y)!==at(...s))return {s,e:[x,y],mv}}}
+const fill=(w,h,keep,n)=>{const items={};const ks=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(at(x,y)!==keep)ks.push(at(x,y));const pl=shuffle(PL);pickN(ks,Math.min(n,pl.length)).forEach((k,i)=>items[k]=pl[i]);return items};
+const mvTxt=mv=>mv.map(([d,k])=>`${DR[d][0]} ${b(k)}칸`).join(', ');
+const size=st=>[0,[4,4],[5,4],[5,5],[6,6]][st];
+function find(st){const [w,h]=size(st);const W=walk(w,h,st+1,3);const items=fill(w,h,at(...W.s),w*h-3);items[at(...W.s)]='🧒';const ans=at(...W.e);if(!items[ans]){const left=PL.filter(p=>!Object.values(items).includes(p));if(left.length)items[ans]=left[0];else{const k=Object.keys(items).find(k=>items[k]!=='🧒');items[ans]=items[k];delete items[k]}}
+  return {type:'map',prompt:`🧒에서 출발해 ${mvTxt(W.mv)} 간 곳을 눌러요`,map:{w,h,items,start:W.s},ans,sig:at(...W.s)+W.mv.join('|')+w,text:`🧒에서 ${K.plain(mvTxt(W.mv))}`,hints:['손가락으로 한 칸씩 짚으며 가 봐. 출발한 칸은 세지 않아!',`첫 번째로 ${DR[W.mv[0][0]][0]} ${W.mv[0][1]}칸 가면 어디지?`],line:`맞아! ${items[ans]}에 도착!`}}
+function back(st){const [w,h]=size(st);const W=walk(w,h,Math.max(2,st),3);const items=fill(w,h,at(...W.e),w*h-3);items[at(...W.e)]='🚩';const ans=at(...W.s);if(!items[ans]){const left=PL.filter(p=>!Object.values(items).includes(p));if(left.length)items[ans]=left[0];else{const k=Object.keys(items).find(k=>items[k]!=='🚩');items[ans]=items[k];delete items[k]}}
+  return {type:'map',prompt:`어떤 곳에서 출발해 ${mvTxt(W.mv)} 갔더니 🚩에 도착했어요. <b>출발한 곳</b>을 눌러요`,map:{w,h,items,start:W.e},ans,sig:'b'+at(...W.e)+W.mv.join('|')+w,text:`${K.plain(mvTxt(W.mv))} 가서 🚩에 도착. 출발한 곳은?`,say:'거꾸로 되짚어 가 봐!',hints:['🚩에서 <b>반대로</b> 되돌아가 봐.',`마지막에 ${DR[W.mv[W.mv.length-1][0]][0]} 갔으니까, 먼저 반대쪽으로 ${W.mv[W.mv.length-1][1]}칸!`],line:`맞아! ${items[ans]}에서 출발했어!`}}
+function route(st){const w=[0,4,5,5,6][st],h=[0,4,4,5,6][st],rk=[0,3,5,8,12][st];for(let t=0;t<200;t++){const ks=shuffle(Array.from({length:w*h},(_,i)=>at(i%w,Math.floor(i/w))));const [s,g,v]=ks;const rocks=ks.slice(3,3+rk);const bfs=(a,z)=>{const D={[a]:0},q=[a];while(q.length){const c=q.shift();if(c===z)return D[c];const [x,y]=c.split(',').map(Number);DR.forEach(d=>{const nx=x+d[2],ny=y+d[3],n=at(nx,ny);if(nx<0||ny<0||nx>=w||ny>=h||rocks.includes(n)||n in D)return;D[n]=D[c]+1;q.push(n)})}return Infinity};
+   const via=st>=3;const d=via?bfs(s,v)+bfs(v,g):bfs(s,g);if(!isFinite(d)||d<st+3||d>st*2+5)continue;const [sx,sy]=s.split(',').map(Number),[gx,gy]=g.split(',').map(Number);if(st>=2&&!via&&d===Math.abs(sx-gx)+Math.abs(sy-gy)&&Math.random()<.6)continue;const [e,f]=pickN(PL,2);const items={};rocks.forEach(r=>items[r]='🪨');items[s]='🧒';items[g]=e;if(via)items[v]=f;
+   return {type:'route',prompt:`바위 🪨를 피해 ${via?`${f}에 <b>들렀다가</b> `:''}${e}까지 가는 길을 만들어요. 화살표는 <b>${d}개까지</b> 쓸 수 있어요`,map:{w,h,items,start:[sx,sy]},goal:g,via:via?[v]:[],rock:'🪨',max:d,ans:g,sig:s+g+rocks.join()+v,text:`바위 피해 길 만들기 (${d}칸)`,hints:['도착하는 곳에서 거꾸로 길을 찾아봐.',via?'들르는 곳까지 먼저 가고, 거기서 다시 출발해!':'바위에 막히면 돌아가는 길을 찾아봐.']}}return find(st)}
+function turn(st){let d=ri(0,3);const s=d;const n=st;const TT=[['오른쪽으로',1],['왼쪽으로',3]].concat(st>=2?[['뒤로',2]]:[]);const ts=[];for(let i=0;i<n;i++){const t=pick(TT);if(i&&ts[i-1][1]===2&&t[1]===2){i--;continue}ts.push(t);d=(d+t[1])%4}
+  if(st>=3&&Math.random()<.5){return {type:'spell',prompt:`${kid()}가 ${ts.map(t=>b(t[0])).join(', ')} 돌았더니 ${b(CP[d])}을 보고 있어요. <b>처음</b>에는 어느 쪽을 보고 있었을까요?`,show:comp,ans:[CP[s]],cards:CP.slice(),label:'방향을 눌러요',sig:'tb'+d+ts.map(t=>t[1]).join(),hints:['맨 끝에서부터 거꾸로 돌아 봐. 오른쪽의 반대는 왼쪽!',`마지막에 ${ts[n-1][0]} 돌기 전에는 어느 쪽이었을까?`],line:`맞아! 처음에는 ${CP[s]}!`}}
+  return {type:'spell',prompt:`${b(CP[s])}을 보고 서 있어요. ${ts.map(t=>b(t[0])).join(', ')} 차례로 돌면 어느 쪽을 보게 될까요?`,show:comp,ans:[CP[d]],cards:CP.slice(),label:'방향을 눌러요',sig:'t'+s+ts.map(t=>t[1]).join(),hints:['일어나서 진짜로 돌아 봐!',`한 번 돌면 ${CP[(s+ts[0][1])%4]}이야.`],line:`맞아! ${CP[d]}!`}}
+const comp='<span class="compass"><span></span><span>북</span><span></span><span>서</span><span>🧭</span><span>동</span><span></span><span>남</span><span></span></span><div class="muted" style="font-size:14px;width:100%">한 번 돌 때마다 옆쪽으로 반의반 바퀴씩 돌아요</div>';
+function dist(st){const a=ri(2,st+5),c=ri(2,st+6),e=ri(1,st+3);
+  if(st===1)return {prompt:`집에서 동쪽으로 ${b(a+e)}칸 가고, 다시 <b>서쪽</b>으로 ${b(e)}칸 왔어요. 집까지 몇 칸 떨어져 있을까요?`,ans:[a],unit:'칸',hints:['서쪽은 동쪽의 반대야. 되돌아온 거야!','종이에 칸을 그려 봐.'],line:`맞아! ${a}칸!`};
+  if(st===2)return {prompt:`집에서 동쪽으로 ${b(a)}칸, 북쪽으로 ${b(c)}칸 갔어요. 집으로 돌아가려면 적어도 몇 칸을 가야 할까요? (옆이나 위아래로만 갈 수 있어요)`,ans:[a+c],unit:'칸',hints:['온 만큼 되돌아가면 돼.',`서쪽으로 ${a}칸, 남쪽으로 몇 칸?`],line:`맞아! ${a+c}칸!`};
+  if(st===3||Math.random()<.4)return {prompt:`집에서 북쪽으로 ${b(a)}칸, 동쪽으로 ${b(c)}칸, 다시 남쪽으로 ${b(a+e)}칸 갔어요. 집으로 돌아가려면 적어도 몇 칸을 가야 할까요?`,ans:[c+e],unit:'칸',hints:['북쪽과 남쪽은 서로 지워져!',`남쪽으로 ${e}칸 더 내려온 셈이야.`],line:`맞아! ${c+e}칸!`};
+  return {prompt:`북쪽을 보고 ${b(a)}칸 가고, 오른쪽으로 돌아 ${b(c)}칸, 다시 오른쪽으로 돌아 ${b(a+e)}칸 갔어요. 처음 자리로 가려면 적어도 몇 칸을 가야 할까요?`,ans:[c+e],unit:'칸',hints:['오른쪽으로 두 번 돌면 남쪽을 보게 돼.',`위아래로는 ${e}칸, 옆으로는 ${c}칸 떨어져 있어.`],line:`맞아! ${c+e}칸!`}}
+function lift(st){let f=ri(2,8);const s=f,mv=[];for(let i=0;i<st+1;i++){let up,k;for(;;){up=Math.random()<.5;k=ri(2,st+4);if(i&&mv[i-1][0]===up)continue;if(up||f-k>=1)break;if(!up&&i&&mv[i-1][0]===true){k=Math.max(1,Math.min(k,f-1));break}}if(!up&&f-k<1)return lift(st);f+=up?k:-k;mv.push([up,k])}
+  const g=kid();const tx=mv.map(([u,k])=>`${b(k)}층 ${u?'올라가고':'내려가고'}`).join(', ').replace(/고$/,'');
+  if(st>=2&&Math.random()<.5)return {prompt:`${g}는 승강기를 타고 ${tx.replace(/가$/,'갔더니')} ${b(f)}층이었어요. 처음에 탄 곳은 몇 층일까요?`,ans:[s],unit:'층',hints:['끝에서부터 거꾸로! 올라간 것은 내려가고, 내려간 것은 올라가.',`마지막에 움직이기 전에는 ${mv[mv.length-1][0]?f-mv[mv.length-1][1]:f+mv[mv.length-1][1]}층이었어.`],line:`맞아! ${s}층!`};
+  return {prompt:`${g}는 ${b(s)}층에서 승강기를 타고 ${tx.replace(/가$/,'갔어요')}. 지금 몇 층일까요?`,ans:[f],unit:'층',hints:['올라가면 더하고, 내려가면 빼.',`처음 움직이면 ${mv[0][0]?s+mv[0][1]:s-mv[0][1]}층이야.`],line:`맞아! ${f}층!`}}
+/* 사물함·책장 자리 */
+function shelf(st){const w=st+2,h=Math.min(4,st+2);const items={};const pl=shuffle(PL);let i=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(i<pl.length)items[at(x,y)]=pl[i++];const ks=Object.keys(items);const g=pick(ks),[x,y]=g.split(',').map(Number);const O=['','첫','두','세','네','다섯','여섯'];const U=Math.random()<.5,L=Math.random()<.5;const base=`${U?'위에서':'아래에서'} ${b(O[U?y+1:h-y]+' 번째')}, ${L?'왼쪽에서':'오른쪽에서'} ${b(O[L?x+1:w-x]+' 번째')}`;let ans=g,p=`책장에서 ${base} 칸을 눌러요`,hint=['줄을 먼저 찾고, 그 줄에서 옆으로 세어 봐.',U?'위에서부터 줄을 세어 봐.':'아래에서부터 줄을 세어 봐.'];
+  if(st>=2){const d=pick(DR.map((q,j)=>j).filter(j=>items[at(x+DR[j][2],y+DR[j][3])]));ans=at(x+DR[d][2],y+DR[d][3]);p=`책장에서 ${base} 칸을 찾고, 그 <b>${['바로 위','바로 오른쪽','바로 아래','바로 왼쪽'][d]}</b> 칸을 눌러요`;hint=[hint[0],`먼저 찾을 칸에는 ${items[g]} 그림이 있어.`]}
+  return {type:'map',prompt:p,map:{w,h,items},ans,sig:p+w+h+items[ans],text:K.plain(p),say:'천천히 줄부터 찾아봐!',hints:hint,line:`맞아! ${items[ans]}!`}}
+const sl=s=>`<div class="say-line">${s}</div>`;
+K.newArea('way',{id:'map',name:'지도 놀이',desc:'따라가고, 되짚고, 길 만들기',emoji:'🗺️',color:'#E3F0FF',hello:'지도를 펴 볼까? 손가락으로 따라가 봐!',
+  tip:{t:'출발한 칸은 세지 않아요',b:`<p>가장 많이 하는 실수는 출발한 칸을 1로 세는 거예요.</p>${sl('한 칸 움직일 때마다 하나!')}`},
+  levels:[{id:'find',name:'보물 찾기',desc:'3칸, 2칸, 1칸 가면?',emoji:'🎁',mk:find},{id:'back',name:'출발한 곳 찾기',desc:'거꾸로 되짚기',emoji:'🚩',mk:back},{id:'route',name:'길 만들기',desc:'바위를 피해서',emoji:'🪨',mk:route},{id:'shelf',name:'책장 자리 찾기',desc:'위에서 두 번째, 왼쪽에서…',emoji:'📚',mk:shelf}]});
+K.newArea('way',{id:'dir',name:'방향과 거리',desc:'돌고, 오르고, 돌아오기',emoji:'🧭',color:'#E3F6E0',hello:'일어나서 같이 돌아 볼까? 북쪽, 동쪽!',
+  tip:{t:'몸으로 돌아 보기',b:`<p>책상에 앉아서보다 일어나서 직접 돌아 보면 훨씬 쉬워요.</p>${sl('북쪽을 보다가 오른쪽으로 돌면 어디가 보여?')}`},
+  levels:[{id:'turn',name:'방향 바꾸기',desc:'오른쪽으로, 뒤로',emoji:'🧭',mk:turn},{id:'dist',name:'얼마나 떨어졌을까',desc:'돌아오는 길은 몇 칸?',emoji:'📏',mk:dist},{id:'lift',name:'승강기',desc:'올라가고 내려가고',emoji:'🛗',mk:lift}]});
 })();

@@ -1,18 +1,8 @@
-/* 위콩 · 우리나라 위인 (이름과 한 일 익히기, 시대 순서, 이름 따라 말하기) */
+/* 위콩 · 우리나라 위인 (단계 2 기준: 세종대왕은 왜 한글을 만들었을까요?)
+   이름은 글자 카드로 직접 쓰고, 까닭과 시대 순서를 생각해요 */
 'use strict';
 (()=>{
-const {quiz,say}=K.TYPES;
-K.css(`
-.hero-card{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--s-cream);border-radius:18px;padding:10px 12px;width:100%}
-.hero-card .big{font-size:64px;line-height:1.1}
-.hero-card .nm{font-family:var(--f-disp);font-size:34px;color:var(--ink)}
-.hero-card .ds{font-size:18px;line-height:1.5;text-align:center;font-family:var(--f-body)}
-.hero-card .era{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--s-orange);color:var(--orange-d);font-family:var(--f-disp)}
-.stk .tag2{font-family:var(--f-disp);font-size:17px;line-height:1.25;color:var(--ink);max-width:130px;text-align:center}
-.stuck .tag2{font-family:var(--f-disp);font-size:18px;color:var(--ink)}
-.stk .hn{font-family:var(--f-disp);font-size:24px;color:var(--ink)}
-.stuck .hn{font-size:26px;color:var(--ink)}
-`);
+const {ri,pick,pickN,shuffle,josa}=K;
 const ERA=['고조선','삼국·남북국','고려','조선','근대·독립'];
 /* [이름, 그림, 시대, 짧은 한 일(스티커), 설명] */
 const H=[
@@ -63,72 +53,97 @@ const H=[
  ['김구','📕',4,'임시정부, 백범일지','대한민국 임시정부를 이끈 독립운동가예요. 백범일지를 썼어요.'],
  ['윤봉길','🕊️',4,'상하이 의거','상하이에서 나라의 독립을 위해 싸운 독립운동가예요.'],
  ['손기정','🏃',4,'올림픽 마라톤 금메달','베를린 올림픽 마라톤에서 금메달을 딴 선수예요.'],
+ ['이사부','🏝️',1,'우산국(울릉도)을 신라 땅으로','신라 장군으로, 바다 건너 우산국(지금의 울릉도)을 신라 땅으로 만들었어요.'],
+ ['혜초','🐫',1,'인도까지 다녀온 스님','신라 스님으로, 멀리 인도까지 여행하고 왕오천축국전이라는 여행기를 썼어요.'],
+ ['우륵','🎶',1,'가야금 음악','가야 사람으로, 가야금 연주곡을 많이 만들어 널리 알렸어요.'],
+ ['의천','📿',2,'왕자 스님, 천태종','고려의 왕자였지만 스님이 되어 불교 공부를 널리 펼쳤어요.'],
+ ['지눌','🧘',2,'마음 공부 스님, 조계종','고려 스님으로, 마음을 닦는 공부를 강조하며 조계종을 이끌었어요.'],
+ ['최충','🏫',2,'해동공자, 학당','고려의 큰 학자로, 학교를 세워 많은 제자를 가르쳐 해동공자라고 불렸어요.'],
+ ['이종무','⚔️',3,'대마도 정벌','조선 세종 때 배를 이끌고 가서 왜구가 숨어 있던 대마도를 쳤어요.'],
+ ['맹사성','🐂',3,'소 타는 청렴한 정승','높은 벼슬에 올라서도 소를 타고 다닐 만큼 검소하고 청렴했어요.'],
+ ['김시민','🏯',3,'진주성 대첩','임진왜란 때 진주성을 지켜 크게 이긴 장군이에요.'],
+ ['박문수','🕵️',3,'암행어사','몰래 백성들 사이를 다니며 나쁜 관리를 혼내 준 암행어사예요.'],
+ ['영조','🥁',3,'신문고, 탕평책','억울한 백성이 북을 쳐서 알릴 수 있게 신문고를 다시 만들고, 여러 신하를 고루 썼어요.'],
+ ['정조','🏰',3,'규장각, 수원 화성','책을 모으는 규장각을 만들고 수원 화성을 쌓은 임금이에요.'],
+ ['신윤복','🖌️',3,'풍속화','조선 사람들의 생활 모습을 곱고 섬세하게 그린 화가예요.'],
+ ['김대건','⛪',3,'우리나라 첫 신부','우리나라 사람으로는 처음으로 천주교 신부가 되었어요.'],
+ ['전봉준','🌱',4,'녹두장군, 동학 농민 운동','키가 작아 녹두장군이라 불렸고, 힘든 농민들과 함께 일어났어요.'],
+ ['손병희','📜',4,'3·1 운동 민족 대표','3·1 운동 때 독립 선언서를 발표한 민족 대표예요.'],
+ ['홍범도','🎯',4,'봉오동 전투','독립군을 이끌고 봉오동 전투에서 크게 이겼어요.'],
+ ['김좌진','🐎',4,'청산리 대첩','독립군을 이끌고 청산리에서 크게 이긴 장군이에요.'],
+ ['윤동주','⭐',4,'별 헤는 밤, 서시','나라를 사랑하는 마음을 시로 쓴 시인이에요.'],
+ ['우장춘','🍉',4,'좋은 씨앗 박사','우리 땅에 맞는 좋은 채소 씨앗을 만들어 농사를 도운 과학자예요.'],
+ ['이중섭','🐃',4,'황소 그림','힘찬 황소 그림으로 유명한 화가예요.'],
 ];
-const of=eras=>H.filter(h=>eras.includes(h[2]));
-const nameOpt=h=>({v:h[0],html:`<span class="hn">${h[0]}</span>`,note:h[0]});
-const tagOpt=h=>({v:h[0],html:`<span class="em">${h[1]}</span><span class="tag2">${h[3]}</span>`,note:h[3]});
-const card=(h,{name=true,desc=true}={})=>`<div class="hero-card"><span class="era">${ERA[h[2]]}</span><span class="big em">${h[1]}</span>${name?`<span class="nm">${h[0]}</span>`:''}${desc?`<span class="ds">${h[4]}</span>`:''}</div>`;
-const pickOthers=(h,pool,n)=>{const same=pool.filter(x=>x!==h&&x[2]===h[2]);const rest=pool.filter(x=>x!==h&&x[2]!==h[2]);return K.pickN(same,Math.min(n,same.length)).concat(K.pickN(rest,n)).slice(0,n)};
 
-/* 누가 했을까? (한 일 → 이름) */
-function mkWho(pool,skill){const h=K.pick(pool);const opts=K.shuffle([h].concat(pickOthers(h,H,3)));
-  return {type:'quiz',skill,word:h[0],prompt:'이 일을 한 위인은 누구일까요?',show:card(h,{name:false}),frame:[0],ans:[h[0]],opts:opts.map(nameOpt),wide:true,speak:{text:h[0],lang:'ko-KR',show:h[0]},
-    hints:[`${ERA[h[2]]} 때 사람이야. 노래에서 그 시대에 나오는 위인을 떠올려 봐!`,`이름이 <b>${h[0][0]}</b>(으)로 시작해.`],line:`맞아! ${h[0]}! ${h[4]}`,
-    why:g=>{const o=H.find(x=>x[0]===g[0]);return o?`${o[0]}${K.josa(o[0],'은')} '${o[3]}'로 유명해.`:''}}}
-/* 무엇을 했을까? (이름 → 한 일) */
-function mkWhat(pool,skill){const h=K.pick(pool);const opts=K.shuffle([h].concat(pickOthers(h,H,2)));
-  return {type:'quiz',skill,word:h[0],prompt:`<b>${h[0]}</b>${K.josa(h[0],'은')} 무엇을 했을까요?`,listen:{text:h[0],lang:'ko-KR',rate:.85},show:`<span class="word">${h[0]}</span>`,frame:[0],ans:[h[0]],opts:opts.map(tagOpt),wide:true,speak:{text:h[0],lang:'ko-KR',show:h[0]},
-    hints:[`${h[0]}${K.josa(h[0],'은')} <b>${ERA[h[2]]}</b> 때 사람이야.`,`그림 힌트: ${h[1]}`],line:`맞아! ${h[4]}`,
-    why:g=>{const o=H.find(x=>x[0]===g[0]);return o?`그건 ${o[0]}${K.josa(o[0],'이')} 한 일이야.`:''}}}
-/* 누가 먼저? (시대 순서) */
-function mkOrder(){let hs;for(let t=0;t<30;t++){hs=K.pickN(H,3);if(new Set(hs.map(h=>h[2])).size===3)break}
-  const sorted=hs.slice().sort((a,b)=>a[2]-b[2]||H.indexOf(a)-H.indexOf(b));
-  return {type:'quiz',skill:'order',prompt:'<b>먼저 살았던</b> 위인부터 순서대로 놓아요',frame:[0,'→',1,'→',2],ans:sorted.map(h=>h[0]),opts:K.shuffle(hs).map(h=>({v:h[0],html:`<span class="em">${h[1]}</span><span class="hn" style="font-size:18px">${h[0]}</span>`,note:h[0]})),join:' → ',
-    hints:[`시대 순서: ${ERA.join(' → ')}. 각 위인이 어느 시대인지 떠올려 봐!`,`${sorted[0][0]}${K.josa(sorted[0][0],'은')} ${ERA[sorted[0][2]]} 때 사람이야.`],
-    line:`맞아! ${sorted.map(h=>`${h[0]}(${ERA[h[2]]})`).join(' → ')}`}}
-/* 이름 따라 말하기 */
-function mkTalk(pool){const h=K.pick(pool);return {type:'say',skill:'talk',word:h[0],prompt:'위인 이름을 듣고 <b>크게 따라 말해요</b>',show:card(h),talk:{text:h[0],lang:'ko-KR',show:h[0]},line:`잘했어! ${h[0]}! ${h[3]}!`}}
+/* 단계별로 나오는 위인: 1 아주 유명한 → 4 조금 낯선 */
+const LV={1:'단군왕검,주몽,광개토대왕,세종대왕,이순신,장영실,신사임당,허준,유관순,안중근,방정환,강감찬,왕건,이성계,김구',2:'박혁거세,온조왕,을지문덕,선덕여왕,김유신,장보고,문익점,최무선,이황,이이,김홍도,정약용,김정호,한석봉,안창호,윤봉길,주시경,손기정',3:'계백,원효대사,대조영,서희,최영,정몽주,일연,김부식,황희,권율,곽재우,지석영,정조,신윤복,홍범도,김좌진,윤동주,박문수'};
+const lvOf={};Object.entries(LV).forEach(([k,v])=>v.split(',').forEach(n=>lvOf[n]=+k));
+const band=st=>H.filter(h=>{const l=lvOf[h[0]]||4;return l===st||l===st-1});
+const sylC=(w,k)=>{const o=shuffle([...new Set(H.map(h=>h[0]).join(''))].filter(c=>!w.includes(c)));return shuffle([...w].concat(o.slice(0,k)))};
+const nameP=(h,k,o)=>Object.assign({type:'spell',word:h[0],ans:[...h[0]],cards:sylC(h[0],k),label:'글자 카드로 이름을 써요',speak:{text:h[0],lang:'ko-KR',show:h[0]},hints:[`${ERA[h[2]]} 때 사람이야.`,`이름은 <b>${h[0][0]}</b>(으)로 시작해.`],line:`맞아! ${h[0]}! ${h[4]}`},o);
+/* 설명에 이름이 들어 있으면 가려요 */
+const hide=h=>h[4].split(h[0]).join('이 사람');
+const who=st=>{const h=pick(band(st));return nameP(h,st+2,{prompt:'누구일까요? 이름을 직접 써요',show:`<div class="txt"><span style="font-size:34px">${h[1]}</span> ${ERA[h[2]]} 때 사람이에요. ${hide(h)}</div>`,read:ERA[h[2]]+' 때 사람이에요. '+hide(h)+' 누구일까요?',sig:h[0]})};
 
-/* ---- 노래로 외우기 ---- */
-/* 이름 조각: 이름에서 한 글자를 비우고 알맞은 글자 고르기 */
-function mkPiece(){const h=K.pick(H.filter(x=>x[0].length>=2));const i=K.ri(0,h[0].length-1),s=h[0][i];
-  let wrong=K.hangul.confuse(s).filter(x=>x!==s);const pool=[...new Set(H.map(x=>x[0]).join('').split(''))].filter(x=>x!==s);
-  wrong=K.pickN(wrong,1).concat(K.pickN(pool,3)).filter((x,j,a)=>a.indexOf(x)===j).slice(0,2);
-  return {type:'quiz',skill:'piece',word:h[0],prompt:'위인 이름의 빈칸에 알맞은 글자를 놓아요',show:card(h,{name:false}),tight:true,
-    frame:h[0].split('').map((x,j)=>j===i?0:`<span class="word">${x}</span>`),ans:[s],opts:K.shuffle([s].concat(wrong)).map(x=>({v:x,html:`<span class="ko">${x}</span>`})),
-    speak:{text:h[0],lang:'ko-KR',show:h[0]},hints:[`노래를 불러 봐! ${h[3]}… 하면 떠오르는 이름은?`,()=>{K.speakLang(h[0],'ko-KR',.7);K.say('이름을 들려줄게!')}],line:`맞아! ${h[0]}! ${h[4]}`}}
+/* 까닭과 생각: [단계, 질문, 답, 오답 셋, 덧붙이는 말] */
+const WHY=[
+[1,'한글을 만든 왕은 누구일까요?','세종대왕',['이성계','광개토대왕','정조'],'세종대왕은 백성을 위해 한글을 만들었어요.'],
+[1,'이순신 장군이 나라를 지킨 곳은 주로 어디일까요?','바다',['산꼭대기','사막','하늘'],'이순신 장군은 바다에서 왜군을 물리쳤어요.'],
+[1,'어린이날을 만든 방정환 선생님은 어떤 마음이었을까요?','어린이를 아끼는 마음',['장난감을 팔고 싶은 마음','학교를 없애고 싶은 마음','혼자 있고 싶은 마음'],'어린이를 존중하자는 뜻으로 만들었어요.'],
+[1,'장영실이 만든 측우기는 무엇을 재는 기구일까요?','비가 내린 양',['바람의 세기','사람의 키','쌀의 무게'],'비의 양을 알면 농사에 도움이 돼요.'],
+[1,'허준이 쓴 동의보감은 어떤 책일까요?','병을 고치는 방법을 모은 책',['옛날이야기 책','그림 그리는 책','지도를 모은 책'],'많은 사람이 병을 고치는 데 도움을 받았어요.'],
+[1,'유관순 열사가 외친 말은 무엇일까요?','대한 독립 만세!',['우리 땅을 드려요!','전쟁을 하자!','공부를 그만하자!'],'3·1 운동 때 외친 말이에요.'],
+[1,'단군왕검이 세운 우리 민족의 첫 나라는?','고조선',['조선','고려','신라'],'고조선이 첫 나라예요.'],
+[1,'신사임당이 특히 잘한 것은 무엇일까요?','그림 그리기',['활쏘기','배 만들기','달리기'],'풀과 벌레를 그린 그림이 유명해요.'],
+[2,'세종대왕은 왜 한글을 만들었을까요?','백성들이 쉽게 읽고 쓰게 하려고',['글씨를 예쁘게 쓰려고','다른 나라에 팔려고','한자를 더 어렵게 하려고'],'그때 글자인 한자는 백성들이 배우기 어려웠어요.'],
+[2,'문익점이 목화씨를 들여온 뒤 백성들의 생활은 어떻게 달라졌을까요?','겨울에 따뜻한 솜옷을 입었어요',['고기를 많이 먹었어요','배를 타고 다녔어요','집이 높아졌어요'],'목화에서 솜과 실을 얻어요.'],
+[2,'서희는 거란군을 어떻게 돌려보냈을까요?','말로 설득해서',['큰 배로 공격해서','선물을 훔쳐서','성문을 열어 주어서'],'싸우지 않고 말로 나라를 지켰어요.'],
+[2,'정약용이 거중기를 만든 까닭은?','무거운 돌을 쉽게 들려고',['물을 데우려고','시간을 재려고','하늘을 날려고'],'거중기 덕분에 수원 화성을 빨리 쌓았어요.'],
+[2,'김정호가 만든 대동여지도는 어떤 점이 좋았을까요?','우리나라의 길과 땅을 자세히 알 수 있어요',['별자리를 볼 수 있어요','병을 고칠 수 있어요','노래를 배울 수 있어요'],'산과 강, 길이 자세히 나와 있어요.'],
+[2,'한석봉의 어머니는 불을 끄고 떡을 썰었어요. 아들에게 무엇을 가르치려고 했을까요?','꾸준히 연습해야 잘하게 된다는 것',['떡이 맛있다는 것','불은 위험하다는 것','글씨는 필요 없다는 것'],'한석봉은 더 열심히 연습해 명필이 되었어요.'],
+[2,'안창호 선생님이 학교를 세운 까닭은?','배워서 힘을 길러야 나라를 되찾는다고 생각해서',['돈을 많이 벌려고','아이들을 일 시키려고','다른 나라로 떠나려고'],'교육으로 나라의 힘을 기르려고 했어요.'],
+[2,'손기정 선수가 올림픽에서 금메달을 따고도 슬퍼한 까닭은?','나라를 빼앗겨 일장기를 달고 뛰어서',['다리를 다쳐서','2등을 해서','신발을 잃어버려서'],'그때는 우리나라가 일본에 나라를 빼앗겼을 때예요.'],
+[2,'최무선이 만든 화약은 무엇을 막는 데 쓰였을까요?','바다로 쳐들어온 왜구',['홍수','추위','호랑이'],'화포로 왜구의 배를 물리쳤어요.'],
+[2,'선덕여왕 때 세운 첨성대는 무엇을 하던 곳일까요?','하늘의 별을 살피던 곳',['쌀을 모으던 곳','말을 기르던 곳','물건을 팔던 곳'],'별을 보고 날씨와 농사 때를 살폈어요.'],
+[2,'장보고가 청해진을 만든 까닭은?','해적을 막고 바닷길을 지키려고',['산에서 약초를 캐려고','글자를 만들려고','금을 캐려고'],'그 뒤 바다에서 안전하게 장사할 수 있었어요.'],
+[3,'정조가 규장각을 만든 까닭은?','책을 모으고 학자들이 연구하게 하려고',['무기를 보관하려고','잔치를 열려고','말을 기르려고'],'젊은 학자들이 나라를 위해 공부했어요.'],
+[3,'"황금 보기를 돌같이 하라"는 말은 어떤 뜻일까요?','재물에 욕심내지 말라',['돌을 많이 모으라','황금을 땅에 묻으라','눈을 조심하라'],'최영 장군이 지킨 말이에요.'],
+[3,'이순신 장군이 날마다 쓴 난중일기를 오늘날에도 귀하게 여기는 까닭은?','전쟁 때 일을 자세히 알 수 있어서',['글씨가 아주 커서','종이가 비싸서','그림이 많아서'],'임진왜란 때의 날씨와 일이 적혀 있어요.'],
+[3,'김홍도의 그림에서 우리가 알 수 있는 것은?','옛날 사람들이 살던 모습',['우주의 모습','공룡의 모습','미래의 모습'],'씨름, 서당 같은 생활 모습을 그렸어요.'],
+[3,'지석영이 종두법을 널리 알린 까닭은?','천연두에 걸리지 않게 하려고',['머리카락을 기르려고','농사를 짓게 하려고','노래를 가르치려고'],'천연두는 많은 아이의 목숨을 빼앗던 무서운 병이었어요.'],
+[3,'주시경 선생님이 한글을 연구하고 가르친 까닭은?','우리말과 글을 지키려고',['외국어를 잘하려고','책값을 받으려고','한자를 외우게 하려고'],'우리말을 지키는 것이 나라를 지키는 길이라고 믿었어요.'],
+[3,'김구 선생님이 가장 바란 우리나라의 모습은?','높은 문화의 힘을 가진 나라',['땅이 가장 넓은 나라','무기가 가장 많은 나라','사람이 가장 적은 나라'],'백범일지에 적혀 있어요.'],
+[3,'암행어사가 신분을 숨기고 다닌 까닭은?','백성을 괴롭히는 관리를 몰래 살피려고',['길을 잃지 않으려고','공짜로 밥을 먹으려고','산을 구경하려고'],'박문수는 이름난 암행어사예요.'],
+[3,'강감찬 장군이 귀주에서 물리친 적은?','거란군',['왜군','몽골군','수나라 군대'],'귀주대첩이라고 해요.'],
+[4,'이이는 전쟁이 나기 전부터 나라의 힘을 길러야 한다고 했어요. 이 생각과 가장 어울리는 말은?','미리 준비하면 걱정이 없다',['가는 날이 장날이다','누워서 떡 먹기','하늘의 별 따기'],'일이 생기기 전에 준비하는 것이 중요해요.'],
+[4,'원효대사는 밤에 달게 마신 물이 해골에 담긴 물이었다는 것을 아침에 알았어요. 무엇을 깨달았을까요?','모든 것은 마음먹기에 달렸다',['물은 끓여 마셔야 한다','밤길은 위험하다','여행은 힘들다'],'같은 물인데 마음에 따라 다르게 느껴졌어요.'],
+[4,'세종대왕이 신분이 낮은 장영실에게 벼슬을 준 까닭은?','재주를 귀하게 여겨서',['친척이라서','돈을 많이 바쳐서','키가 커서'],'장영실은 관청의 노비였지만 재주가 뛰어났어요.'],
+[4,'광개토대왕릉비는 광개토대왕의 아들 장수왕이 세웠어요. 왜 세웠을까요?','아버지의 업적을 널리 알리려고',['길을 막으려고','집을 지으려고','비를 피하려고'],'고구려가 땅을 넓힌 일이 새겨져 있어요.'],
+[4,'윤동주 시인이 한글로 시를 쓴 것이 더 뜻깊은 까닭은?','우리말을 마음껏 쓰지 못하던 때라서',['한글이 새로 만들어진 때라서','시가 아주 짧아서','상을 받으려고 써서'],'일제 강점기에 우리말로 시를 썼어요.'],
+];
+const why=st=>{const w=pick(WHY.filter(x=>x[0]===st||x[0]===st-1));return {type:'pick',prompt:w[1],sig:w[1],ans:w[2],opts:shuffle([w[2]].concat(w[3])),hints:['그때 사람들이 어떻게 살았을지 떠올려 봐.','말이 안 되는 것부터 하나씩 지워 봐.'],line:`맞아! ${w[4]}`}};
+
+/* 시대 순서 */
+const order=st=>{const n=st===1?2:st<=3?3:4;const pool=H.filter(h=>(lvOf[h[0]]||4)<=Math.max(2,st));let hs;do{hs=pickN(pool,n)}while(new Set(hs.map(h=>h[2])).size<n);const s=hs.slice().sort((a,b)=>a[2]-b[2]);
+  return {type:'spell',word:s.map(h=>h[0]).join(' → '),sig:s.map(h=>h[0]).join(),prompt:'<b>먼저 살았던</b> 위인부터 차례로 놓아요',show:st<=2?`<div class="muted" style="font-size:15px;width:100%">${ERA.join(' → ')}</div>`:'',ans:s.map(h=>h[0]),sep:'→',join:' → ',cards:shuffle(hs.map(h=>h[0])),label:'먼저 살았던 위인부터 눌러요',
+    hints:[`시대는 ${ERA.join(', ')} 차례야.`,`${s[0][0]}${josa(s[0][0],'은')} ${ERA[s[0][2]]} 때 사람이야.`],line:`맞아! ${s.map(h=>`${h[0]}(${ERA[h[2]]})`).join(' → ')}`}};
+/* 한 일 모두 고르기: 이 시대 사람은 누구? */
+const era=st=>{const e=ri(1,4);const inn=H.filter(h=>h[2]===e&&(lvOf[h[0]]||4)<=st+1),out=H.filter(h=>h[2]!==e&&(lvOf[h[0]]||4)<=st+1);const k=st===1?1:ri(1,st===2?2:3);const a=pickN(inn,k),o=pickN(out,(st>=3?5:4)-a.length);
+  return {type:'pick',multi:true,prompt:`<b>${ERA[e]}</b> 때 사람을 <b>모두</b> 골라요`,sig:e+a.concat(o).map(h=>h[0]).sort().join(),word:ERA[e]+' 사람: '+a.map(h=>h[0]).join(', '),ans:a.map(h=>h[0]),opts:shuffle(a.concat(o)).map(h=>h[0]),hints:['그 사람이 한 일을 먼저 떠올려 봐.',`모두 <b>${a.length}명</b>이야.`],line:`맞아! ${a.map(h=>h[0]+': '+h[3]).join(', ')}`}};
+
 /* 부모님이 넣은 노래 가사에서 위인 이름을 찾아 빈칸 만들기 (가사는 이 기기에만 저장돼요) */
 const ALIAS={동명왕:'주몽',세종:'세종대왕',광개토:'광개토대왕',원효:'원효대사',단군:'단군왕검',혁거세:'박혁거세',온조:'온조왕',퇴계:'이황',율곡:'이이',석봉:'한석봉',다산:'정약용',백범:'김구',도산:'안창호',추사:'김정희',사임당:'신사임당'};
 const KEYS=H.map(h=>h[0]).concat(Object.keys(ALIAS)).sort((a,b)=>b.length-a.length);
 function lyricLines(){const txt=(K.S.lyrics||'').trim();if(!txt)return [];const out=[];
   txt.split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(line=>{const found=[];KEYS.forEach(k=>{let at=line.indexOf(k);while(at>=0){if(!found.some(f=>at<f.at+f.k.length&&f.at<at+k.length))found.push({k,at});at=line.indexOf(k,at+1)}});
     found.forEach(f=>out.push({line,k:f.k,at:f.at,hero:H.find(h=>h[0]===(ALIAS[f.k]||f.k))}))});return out}
-function mkLyric(i,list){const L=K.pick(list);const others=[...new Set(list.map(x=>x.k))].filter(k=>k!==L.k);
-  const opts=K.shuffle([L.k].concat(K.pickN(others.length>=2?others:KEYS.filter(k=>k!==L.k&&H.find(h=>h[0]===k)),2)));
-  return {type:'quiz',skill:'lyric',word:L.k,prompt:'노래를 부르면서 빈칸에 들어갈 위인을 찾아요 🎵',show:L.hero?`<span class="big">${L.hero[1]}</span>`:'',wrapf:true,
-    frame:[L.line.slice(0,L.at)||'',0,L.line.slice(L.at+L.k.length)||''].filter(x=>x!==''),ans:[L.k],opts:opts.map(k=>({v:k,html:`<span class="hn">${k}</span>`})),wide:true,
-    speak:{text:L.k,lang:'ko-KR',show:L.k},hints:['빈칸 앞뒤 가사를 소리 내어 불러 봐! 다음에 누가 나오지?',L.hero?`${L.hero[3]}… 한 사람이야.`:`이름이 ${L.k[0]}(으)로 시작해.`],
-    line:L.hero?`맞아! ${L.k}! ${L.hero[4]}`:`맞아! ${L.k}!`}}
-function songSet(){const list=lyricLines();if(!list.length)return K.makeSet(6,()=>Object.assign(mkPiece(),{say:'부모님 ⚙️ 설정에서 노래 가사를 넣으면 가사 빈칸 문제가 나와요. 지금은 이름 조각 맞추기!'}));
-  return K.makeSet(Math.min(8,Math.max(5,list.length)),i=>mkLyric(i,list))}
-K.area('hero',{id:'song',name:'노래로 외우기',desc:'이름 조각, 가사 빈칸',emoji:'🎵',color:'#E3F0FF',hello:'위인 노래 알지? 노래를 부르면서 이름을 찾아볼까?',types:{quiz},
-  skills:{piece:'이름 조각 맞추기',lyric:'노래 가사 빈칸'},
-  tip:{t:'노래 가사 넣기',b:`<p>부모님 ⚙️ 설정의 <b>🎵 위인 노래 가사</b> 칸에 가사를 붙여 넣으면, 가사 속 위인 이름이 빈칸이 되는 문제가 만들어져요. 가사는 이 기기에만 저장되고 다른 곳에 올라가지 않아요.</p><p>노래는 <a href="https://www.youtube.com/results?search_query=%ED%95%9C%EA%B5%AD%EC%9D%84+%EB%B9%9B%EB%82%B8+100%EB%AA%85%EC%9D%98+%EC%9C%84%EC%9D%B8%EB%93%A4" target="_blank" rel="noopener">유튜브에서 '한국을 빛낸 100명의 위인들' 찾기</a>로 함께 들어 보세요.</p><div class="say-line">노래 부르다가 빈칸에서 멈춰 볼까? 다음에 누가 나오지?</div>`},
-  levels:[{id:'s1',name:'이름 조각 맞추기',desc:'세종_왕',emoji:'🧩',gen:()=>K.makeSet(6,mkPiece)},
-   {id:'s2',name:'노래 가사 빈칸',desc:'가사 속 이름 찾기',emoji:'🎤',gen:songSet}]});
-
-const mix=(pool,sk)=>()=>K.makeSet(6,i=>i%2?mkWhat(pool,sk):mkWho(pool,sk));
-K.area('hero',{id:'who',name:'위인 이름 익히기',desc:'누가 무엇을 했을까?',emoji:'🦸',color:'#FFE6F0',hello:'노래에 나오는 위인들, 누가 무엇을 했는지 알아볼까?',types:{quiz,say},
-  skills:{h0:'나라를 세운 사람',h1:'삼국·남북국 위인',h2:'고려 위인',h3:'조선 위인',h4:'근대·독립운동가',talk:'이름 따라 말하기'},
-  tip:{t:'노래와 함께',b:`<p>아이가 부르는 위인 노래는 <b>시대 순서</b>대로 되어 있어요. 노래를 부르다 멈추고 "이 사람은 뭘 했지?"라고 물어보면 이름과 한 일이 함께 기억돼요.</p><div class="say-line">세종대왕은 뭘 만들었지? 우리가 지금 쓰는 글자!</div><p>문제를 맞히면 위인 이름을 소리 내어 따라 말하게 해요.</p>`},
-  levels:[{id:'l0',name:'나라를 세운 사람',desc:'단군, 주몽, 왕건…',emoji:'👑',gen:()=>K.makeSet(6,i=>{const pool=H.filter(h=>/세움|첫 나라/.test(h[3]));return i%2?mkWhat(pool,'h0'):mkWho(pool,'h0')})},
-   {id:'l1',name:'삼국 시대',desc:'고구려, 백제, 신라',emoji:'🏹',gen:mix(of([0,1]),'h1')},
-   {id:'l2',name:'고려 시대',desc:'강감찬, 문익점…',emoji:'🏺',gen:mix(of([2]),'h2')},
-   {id:'l3',name:'조선 시대',desc:'세종대왕, 이순신…',emoji:'📜',gen:mix(of([3]),'h3')},
-   {id:'l4',name:'나라를 되찾은 사람들',desc:'유관순, 김구…',emoji:'🇰🇷',gen:mix(of([4]),'h4')},
-   {id:'l5',name:'이름 크게 말하기',desc:'듣고 따라 말해요 🎤',emoji:'🗣️',gen:()=>K.makeSet(6,()=>mkTalk(H))}]});
-K.area('hero',{id:'time',name:'누가 먼저?',desc:'시대 순서대로',emoji:'⏳',color:'#FFF1B8',hello:'누가 먼저 살았을까? 노래 순서를 떠올려 봐!',types:{quiz},
-  skills:{order:'시대 순서'},
-  tip:{t:'시대 순서',b:`<p>${ERA.join(' → ')} 순서예요. 노래 가사 순서가 거의 이 순서라서 노래를 떠올리면 도움이 돼요.</p>`},
-  levels:[{id:'l1',name:'세 명 줄 세우기',desc:'먼저 산 사람부터',emoji:'🧑‍🤝‍🧑',gen:()=>K.makeSet(5,mkOrder)}]});
+const lyric=st=>{const list=lyricLines();if(!list.length)return Object.assign(who(st),{say:'부모님 ⚙️ 설정에 노래 가사를 넣으면 가사 빈칸 문제가 나와. 지금은 이름 쓰기!'});const x=pick(list);
+  return {type:'spell',word:x.k,sig:x.line+x.at,prompt:'노래를 부르면서 빈칸에 들어갈 이름을 써요 🎵',show:`<div class="txt">${x.line.slice(0,x.at)}<b>□</b>${x.line.slice(x.at+x.k.length)}</div>`,ans:[...x.k],cards:sylC(x.k,st+2),label:'글자 카드로 이름을 써요',hints:['빈칸 앞뒤 가사를 소리 내어 불러 봐!',`${x.hero[3]}… 한 사람이야.`],line:`맞아! ${x.k}! ${x.hero[4]}`}};
+K.newArea('hero',{id:'story',name:'위인 이야기',desc:'누구일까? 왜 그랬을까?',emoji:'🦸',color:'#FFE6F0',hello:'우리나라를 빛낸 위인들을 만나 볼까?',
+  tip:{t:'까닭을 물어보기',b:'<p>이름만 외우는 것보다 왜 그런 일을 했는지 이야기하면 오래 기억해요.</p><div class="say-line">네가 세종대왕이라면 무엇을 만들고 싶어?</div>'},
+  levels:[{id:'why',name:'왜 그랬을까',desc:'까닭을 생각해요',emoji:'💭',mk:why},{id:'who',name:'이름 쓰기',desc:'설명을 읽고 직접 써요',emoji:'✍️',mk:who}]});
+K.newArea('hero',{id:'era',name:'시대와 노래',desc:'누가 먼저 살았을까?',emoji:'⏳',color:'#FFF1B8',hello:'고조선부터 지금까지, 시간 여행을 떠나자!',
+  tip:{t:'노래 가사 넣기',b:`<p>시대는 ${ERA.join(' → ')} 차례예요. 부모님 ⚙️ 설정의 <b>🎵 위인 노래 가사</b> 칸에 가사를 붙여 넣으면 가사 속 이름이 빈칸 문제가 돼요. 가사는 이 기기에만 저장돼요.</p><div class="say-line">노래에서 누가 먼저 나왔지?</div>`},
+  levels:[{id:'order',name:'누가 먼저?',desc:'시대 순서대로',emoji:'⏳',mk:order},{id:'era',name:'같은 시대 찾기',desc:'모두 골라요',emoji:'🏯',mk:era},{id:'lyric',name:'노래 가사 빈칸',desc:'이름을 직접 써요',emoji:'🎵',mk:lyric}]});
 })();
