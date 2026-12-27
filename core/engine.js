@@ -28,8 +28,10 @@ function isRieul(w){const c=w.charCodeAt(w.length-1);return (c-0xAC00)%28===8}
 const JOSA={'이':['이','가'],'은':['은','는'],'을':['을','를'],'와':['과','와'],'로':['으로','로'],'랑':['이랑','랑'],'야':['이야','야'],'아':['아','야']};
 K.josa=(n,j)=>{const p=JOSA[j];if(!p)return j;if(j==='로')return (hasBatchim(n)&&!isRieul(n))?p[0]:p[1];return hasBatchim(n)?p[0]:p[1]};
 /* 아이 이름 부르기: 다온 → 다온아(부를 때), 다온이(이름 뒤에 조사가 붙을 때: 다온이가, 다온이는). 받침 없는 이름은 서아야, 서아가 */
-K.callName=n=>n?n+K.josa(n,'아'):'';
-K.kidName=n=>n?(hasBatchim(n)?n+'이':n):'';
+K.callName=n=>{n=K.baseName(n);return n?n+K.josa(n,'아'):''};
+K.kidName=n=>{n=K.baseName(n);return n?(hasBatchim(n)?n+'이':n):''};
+/* 설정에 애칭으로 적은 이름을 본이름으로: 다온이·다온이야 → 다온. 송이처럼 두 글자 이름은 그대로 둬요 */
+K.baseName=n=>{n=String(n||'').normalize('NFC').trim();const m=n.match(/^(.{2,})이야?$/);return m&&hasBatchim(m[1])?m[1]:n};
 /* [k] → 🍋레몬 ,  [k|을] → 🍋레몬을 */
 K.fmt=str=>{
   const re=/\[(\w+)(?:\|([^\]]+))?\]/g;
