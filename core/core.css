@@ -134,6 +134,15 @@ h1,h2,h3{margin:0;font-weight:400}
 @keyframes stick{from{transform:scale(1.8) rotate(-20deg);opacity:0}}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
+/* 문제 화면의 버튼 줄(힌트·다 했어요·다음 문제)은 문제가 길어도 늘 화면 아래에 붙어 있어요 */
+.screen.play{padding-bottom:0}
+.screen.play>.actions{position:sticky;bottom:0;z-index:20;margin:-6px -10px 0;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(transparent,var(--cream) 10px)}
+.screen.play>.actions:empty{display:none}
+/* 맞힌 뒤에는 다 쓴 스티커 판·숫자판을 접어서 한 화면에 보이게 해요 */
+.screen.play.solved>.tray{display:none!important}
+/* 손글씨를 정답과 비교할 때는 쓰지 않는 도구를 접어요 */
+.screen.play:has(.selfcheck) .pad-tools,.screen.play:has(.selfcheck) .listen-row,.screen.play.solved .selfcheck{display:none}
 
 /* 마을 */
 .village{position:relative;border-radius:28px;overflow:hidden;background:linear-gradient(var(--sky-top),var(--sky-bot) 45%,var(--ground-top) 45%,var(--ground-bot));padding:18px 12px 16px}
@@ -248,15 +257,49 @@ h1,h2,h3{margin:0;font-weight:400}
   .tray{gap:12px;padding:14px}
   .topbar .mid{font-size:21px}
 }
+/* 폰: 문제와 버튼이 한 화면에 들어오게 조금 촘촘히 */
+@media (max-width:699px) and (max-height:820px){
+  .screen.play{gap:9px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  .screen.play .icon-btn{height:42px;min-width:42px}
+  .screen.play .buddy{width:62px;height:62px}
+  .screen.play .bubble{font-size:17px;line-height:1.4;padding:9px 13px 17px}
+  .screen.play .board{padding:10px 10px 12px;gap:8px}
+  .screen.play .actions .btn{padding:11px 16px}
+  .screen.play .nq{font-size:18px;line-height:1.5}
+  .screen.play .nfig .txt{font-size:17px;line-height:1.6;padding:9px 12px}
+  .screen.play .keypad button{height:48px}
+  .screen.play .keypad .wide{height:38px}
+  .screen.play .listen-row .listen{width:66px;height:66px;font-size:30px}
+  .screen.play .listen-row .slow{font-size:14px}
+  .screen.play .pks{gap:8px}
+  .screen.play .compare .answord{font-size:30px;padding:3px}
+  .screen.play .selfcheck .btn{font-size:18px;padding:9px 12px}
+  .screen.play .selfcheck.col{gap:11px}
+  .screen.play .cards button{min-height:46px;padding:4px 11px;font-size:23px}
+  .screen.result{gap:9px;padding-top:8px;padding-bottom:12px}
+  .screen.result .buddy.lg{width:104px;height:104px}
+  .screen.result .big-stars{font-size:44px}
+  .screen.result .btn.big{font-size:20px;padding:11px 16px}
+  .screen.play .pks button{padding:9px 12px;font-size:17px}
+}
+/* 지도는 화면 높이에 맞춰요 */
+@media (max-height:820px){.screen.play .gmap{width:min(100%,max(210px,38vh))}.screen.play .pair .gmap{width:44%}}
+@media (max-height:700px){.screen.play .gmap{width:min(100%,max(190px,30vh))}.screen.play .pair .gmap{width:44%}.screen.play .sp-slots.open{min-height:52px}}
+/* 가로로 눕힌 폰처럼 낮은 화면에서는 말하기 판이 문제를 다 가리지 않게 */
+@media (max-height:500px){.screen.play>.actions:has(.speak){position:static}}
 @media (min-width:980px) and (orientation:landscape){
   #app{max-width:1200px}
   .screen.play{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);grid-template-rows:auto auto auto 1fr;align-content:start;column-gap:20px}
   .screen.play>.topbar,.screen.play>.buddy-row{grid-column:1/-1}
   .screen.play>.board{grid-column:1;grid-row:3/5;align-self:start}
   .screen.play>.tray{grid-column:2;grid-row:3;align-content:flex-start;align-self:start;position:sticky;top:12px}
-  .screen.play>.actions{grid-column:2;grid-row:4;align-self:start;flex-wrap:wrap}
-  .screen.play:has(>.tray[style*="none"])>.board{grid-column:1/-1;grid-row:3;max-width:900px;width:100%;justify-self:center}
-  .screen.play:has(>.tray[style*="none"])>.actions{grid-column:1/-1;grid-row:4;max-width:900px;width:100%;justify-self:center}
+  .screen.play>.actions{grid-column:2;grid-row:4;align-self:start;flex-wrap:wrap;top:12px}
+  .screen.play.solved>.tray{display:flex!important}
+  .screen.play.solved>.tray.keypad{display:grid!important}
+  /* 스티커 판이 없는 문제는 한 줄로. 버튼 줄이 아래에 붙으려면 grid가 아니어야 해요 */
+  .screen.play:has(>.tray[style*="none"]){display:flex}
+  .screen.play.solved>.tray[style*="none"]{display:none!important}
+  .screen.play:has(>.tray[style*="none"])>.board,.screen.play:has(>.tray[style*="none"])>.actions{max-width:900px;width:100%;align-self:center;margin-inline:0}
 }
 @media (hover:hover) and (pointer:fine){
   .stk:hover{transform:translateY(-2px)}

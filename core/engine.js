@@ -313,15 +313,17 @@ function makeG(p){
       P.wrong++;P.picks.push(r.note||Object.values(vals).map(K.pickText).join(', '));K.sfx.soft();
       const box=r.mark||G.board;box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
       K.ctx.streak=0;K.say((r.why?r.why+' ':'')+(K.talk?K.talk(P.wrong===1?'wrong1':P.wrong===2?'wrong2':'wrong3'):ENC[(P.wrong-1)%ENC.length]))},
+    /* 끝난 문제: 스티커 판을 접고, 콩이 말과 다음 버튼이 한 화면에 보이게 맨 위로 */
+    finish(){const s=$('.screen.play');if(s)s.classList.add('solved');G.trayOff(true);window.scrollTo(0,0)},
     result(){if(P.practice)return 'practice';if(P.wrong===0)return P.usedHint?'hint':'solo';return P.usedHint?'hintretry':'retry'},
     stars(){const r=G.result();return r==='solo'||r==='practice'?3:(r==='hint'||(r==='retry'&&P.wrong===1))?2:1},
-    success(line){if(P.done)return;P.done=true;K.logProb&&K.logProb(P,true,line,G.result());G.hl(null);K.sfx.good();K.confetti(50);const st=G.stars();K.ctx.score.push(st);K.onSolved&&K.onSolved(st);const res=G.result();K.ctx.streak=res==='solo'?(K.ctx.streak||0)+1:0;const said=K.okLine&&!P.practice?K.okLine(line,res,K.ctx.streak):line;K.later(()=>K.say(said),250);G.trayOff(true);
+    success(line){if(P.done)return;P.done=true;K.logProb&&K.logProb(P,true,line,G.result());G.hl(null);K.sfx.good();K.confetti(50);const st=G.stars();K.ctx.score.push(st);K.onSolved&&K.onSolved(st);const res=G.result();K.ctx.streak=res==='solo'?(K.ctx.streak||0)+1:0;const said=K.okLine&&!P.practice?K.okLine(line,res,K.ctx.streak):line;K.later(()=>K.say(said),250);G.finish();
       const last=K.ctx.pi>=K.ctx.probs.length-1;
       const next=()=>G.actions([[last?'결과 보기 🎉':'다음 문제 ▶','green pulse',()=>{if(last)K.go('result');else K.go('play',{pi:K.ctx.pi+1})}]]);
       /* 영어·위인 이름 등은 맞힌 뒤 꼭 소리 내어 따라 말하기 */
       if(p.speak&&K.speakPanel)K.later(()=>K.speakPanel(p.speak,G,next),900);else next()},
     /* 채점할 수 없는 답(손글씨 스스로 비교)은 '확인 기다림'으로 남기고 별·콩알을 주지 않아요. 부모님이 리포트에서 확인하면 받아요 */
-    pending(line){if(P.done)return;P.done=true;P.pending=true;K.logProb&&K.logProb(P,false,line,'pending');G.hl(null);K.ctx.pend=(K.ctx.pend||0)+1;K.later(()=>K.say(line),150);G.trayOff(true);
+    pending(line){if(P.done)return;P.done=true;P.pending=true;K.logProb&&K.logProb(P,false,line,'pending');G.hl(null);K.ctx.pend=(K.ctx.pend||0)+1;K.later(()=>K.say(line),150);G.finish();
       const last=K.ctx.pi>=K.ctx.probs.length-1;G.actions([[last?'결과 보기':'다음 문제 ▶','green pulse',()=>{if(last)K.go('result');else K.go('play',{pi:K.ctx.pi+1})}]])},
     /* 처음 보는 문제는 한 걸음씩 같이 해 보기 (연습으로 기록) */
     guide(steps){let i=0;G.trayOff(true);P.guiding=true;const acts=$('#acts');
