@@ -123,7 +123,8 @@ function write(p,G){
   const size=()=>{const w=pw.clientWidth;const maxC=Math.max(3,Math.floor(w/64));rows=Math.ceil(cells/maxC);cols=Math.ceil(cells/rows);
     const pg=$('#pg');pg.style.gridTemplateColumns=`repeat(${cols},1fr)`;pg.style.gridTemplateRows=`repeat(${rows},1fr)`;
     pg.innerHTML=Array.from({length:cols*rows},(_,i)=>`<i style="${(i+1)%cols===0?'border-right:0;':''}${i>=cols*(rows-1)?'border-bottom:0;':''}${i>=cells?'background:#F6EFE4':''}"></i>`).join('');
-    const h=rows*Math.min(230,Math.max(120,w/cols*1.3));const dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);redraw()};
+    /* 낮은 화면에서는 쓰는 칸을 조금 낮춰서 버튼까지 한 화면에 보이게 */
+    const h=rows*Math.max(100,Math.min(230,Math.max(120,w/cols*1.3),innerHeight*.4/rows));const dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);redraw()};
   const redraw=()=>{ctx.clearRect(0,0,cv.width,cv.height);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#3D2E28';ctx.lineWidth=Math.max(5,pw.clientWidth/cols/14);
     strokes.forEach(s=>{ctx.beginPath();s.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));if(s.length===1)ctx.lineTo(s[0][0]+.1,s[0][1]);ctx.stroke()})};
   const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
@@ -153,9 +154,11 @@ function write(p,G){
       ${bad.length?`<div style="font-size:16px"><b>${bad.join(', ')}</b>${K.josa(bad[bad.length-1],'이')} 달라. 정답을 잘 보고 다시 써 볼까?</div>
       <div class="selfcheck"><button class="btn blue" id="again2">✏️ 다시 쓰기</button><button class="btn ghost" id="pok2" style="font-size:15px">👪 부모님: 맞게 썼어요</button></div>`:''}</div>`;
     if(!bad.length){K.later(()=>G.success(p.line||`잘했어! ${p.word}, 맞춤법 대장!`),600);return}
-    K.sfx.soft();K.say(K.talk('wbad',{b:bad.join(', '),j:K.josa(bad[bad.length-1],'이')}));
+    K.later(showCmp,60);K.sfx.soft();K.say(K.talk('wbad',{b:bad.join(', '),j:K.josa(bad[bad.length-1],'이')}));
     $('#again2').onclick=()=>retryWrite(bad);
     $('#pok2').onclick=()=>K.parentCheck(()=>{G.P.self='parent';G.P.ocrFix=1;G.success(p.line||`잘했어! ${p.word}!`)})}
+  /* 정답과 비교하는 버튼이 화면 밖에 있으면 보이는 데까지 올려요 */
+  const showCmp=()=>{const c=$('#cmp');c&&c.scrollIntoView({block:'nearest'})};
   function retryWrite(bad){G.P.wrong++;G.P.picks.push(bad.length?`다르게 쓴 글자: ${bad.join(', ')}`:'정답과 다르게 씀');G.P.img0=G.P.img0||G.P.img;
     $('#cmp').innerHTML=`<div class="compare"><div class="answord">${p.word}</div><div style="font-size:16px">${p.tip?p.tip+' ':''}${bad.length?`<b>${bad.join(', ')}</b>${K.josa(bad[bad.length-1],'을')} 잘 보고 `:'정답을 잘 보고 '}한 번 더 써 볼까?</div></div>`;
     stage='write';strokes=[];redraw();pw.style.pointerEvents='';$('#undo').disabled=false;$('#clr').disabled=false;
@@ -169,7 +172,7 @@ function write(p,G){
       <div class="selfcheck col"><button class="btn blue" id="fix" disabled>✏️ 다른 글자가 있어요, 고쳐 쓸래요</button>
       <button class="btn ghost" id="pchk" disabled>👪 부모님께 확인받기</button>
       <button class="btn ghost" id="later" disabled style="font-size:15px">➡️ 다음으로 (나중에 부모님이 확인해요)</button></div></div>`;
-    K.say(pre+'정답이랑 내가 쓴 글씨를 한 글자씩 비교해 봐! 부모님이 확인해 주시면 콩알을 받아.');
+    K.later(showCmp,60);K.say(pre+'정답이랑 내가 쓴 글씨를 한 글자씩 비교해 봐! 부모님이 확인해 주시면 콩알을 받아.');
     /* 바로 이어서 누른 손가락이 버튼에 닿지 않게 잠깐 기다려요 */
     K.later(()=>['fix','pchk','later'].forEach(id=>{const b=$('#'+id);if(b)b.disabled=false}),1200);
     $('#fix').onclick=()=>{G.P.self='diff';retryWrite([])};
