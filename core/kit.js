@@ -63,9 +63,15 @@ K.css(`
 .selfcheck .btn{flex:1}
 `);
 
-/* 언어별로 읽어 주기 */
-K.speakLang=(text,lang='ko-KR',rate=.9)=>{if(!('speechSynthesis' in window)||!text)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=rate;u.pitch=1.05;
-  const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(lang.toLowerCase().slice(0,2)));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}};
+/* 언어별로 읽어 주기. queue를 주면 콩이가 하던 말을 끊지 않고 그다음에 읽어요.
+   text가 문장 목록이면 차례로 읽고, 지금 읽는 문장 번호를 on(번호, 시작?)으로 알려 줘요 */
+K.speakLang=(text,lang='ko-KR',rate=.9,{queue,on}={})=>{if(!('speechSynthesis' in window)||!text)return;try{if(!queue)speechSynthesis.cancel();
+  const en=/^en/i.test(lang),v=en?K.enVoice():speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.toLowerCase().slice(0,2)));
+  /* 말이 끝나기 전에 지워지면 onend가 안 오는 브라우저가 있어서 K에 잡아 둬요 */
+  K._utt=[].concat(text).map((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=lang;u.rate=rate;u.pitch=1.05;if(v)u.voice=v;
+    if(on){u.onstart=()=>on(i,true);u.onend=u.onerror=()=>on(i,false)}speechSynthesis.speak(u);return u})}catch(e){}};
+/* 콩이가 한국말로 말한 다음 영어를 들려줘요 */
+K.sayThenEn=(ko,en,rate=.7)=>{K.say(ko);K.speakLang(en,'en-US',rate,{queue:true})};
 function listenHTML(){return `<div class="listen-row"><button class="listen" id="lsn" aria-label="다시 듣기">🔊</button><button class="listen slow" id="lsn2" aria-label="천천히 듣기">천천히</button></div>`}
 function bindListen(L){const play=r=>K.speakLang(L.text,L.lang||'ko-KR',r);$('#lsn').onclick=()=>play(L.rate||.9);$('#lsn2').onclick=()=>play(.6);K.later(()=>play(L.rate||.9),700)}
 

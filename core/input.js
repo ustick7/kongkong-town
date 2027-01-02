@@ -17,6 +17,13 @@ K.css(`
 .nfig{overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:30px;line-height:1.35;text-align:center}
 .nfig .txt,.passage{font-family:var(--f-body);font-size:19px;line-height:1.75;background:var(--s-cream);border-radius:16px;padding:12px 14px;text-align:left;width:100%}
 .nfig .txt.en{font-family:'Fredoka','Jua',sans-serif;font-size:23px;line-height:1.6}
+.enbar{display:flex;gap:8px;margin-bottom:8px;font-family:var(--f-disp)}
+.enbar button{appearance:none;border:0;border-radius:999px;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d);font-family:inherit;font-size:18px;line-height:1.2;padding:10px 16px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.enbar button+button{background:var(--paper);color:var(--blue-d);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--line)}
+.enbar button:active{transform:translateY(3px)}
+.ens{cursor:pointer;border-radius:8px;padding:2px 4px;margin:0 -4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-decoration:underline dotted var(--blue) 2px;text-underline-offset:5px}
+.ens.now{background:var(--s-yellow2)}
+.entip{font-family:var(--f-body);font-size:14px;line-height:1.4;color:var(--muted);margin-top:6px}
 .nfr{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-family:var(--f-disp);font-size:30px;color:var(--ink);line-height:1.3}
 .nb{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:58px;padding:0 10px;border:3px dashed var(--blue);border-radius:16px;background:var(--s-blue);font-family:var(--f-disp);font-size:32px;color:var(--ink);cursor:pointer;vertical-align:middle}
 .nb.on{border-style:solid;box-shadow:0 0 0 4px rgba(74,159,232,.25)}
@@ -59,10 +66,19 @@ K.css(`
 `);
 const strip=h=>String(h||'').replace(/<style[\s\S]*?<\/style>|<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]+>/g,' ').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/\s+/g,' ').trim();
 K.plain=strip;
+/* 영어 지문(p.enText): 문장 목록. 처음에 저절로 읽어 주고, 🔊로 다시 듣고, 문장을 누르면 그 문장만 들어요 */
+const enBox=p=>`<div class="nfig" id="show"><div class="txt en"><div class="enbar"><button id="enp">🔊 영어 듣기</button><button id="ens">🐢 천천히</button></div>${p.enText.map((s,i)=>`<span class="ens" role="button" tabindex="0" data-e="${i}">${s}</span>`).join(p.enBr?'<br>':' ')}<div class="entip">👆 문장을 누르면 그 문장만 들려요.</div></div></div>`;
+function wireEn(p){const el=i=>$(`.ens[data-e="${i}"]`);
+  const play=(ids,rate,queue)=>K.speakLang(ids.map(i=>p.enText[i]),'en-US',rate,{queue,on:(k,st)=>{const e=el(ids[k]);if(e)e.classList.toggle('now',st)}});
+  const all=p.enText.map((_,i)=>i);$('#enp').onclick=()=>play(all,.85);$('#ens').onclick=()=>play(all,.55);
+  all.forEach(i=>{el(i).onclick=()=>play([i],.75);el(i).onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();play([i],.75)}}});
+  /* 콩이 말이 끝나면 이어서. 목소리를 꺼 두었으면 눌러야 들려요 */
+  K.later(()=>{if(K.S.voice)play(all,.85,true)},400)}
 /* 문제 글 + 🔊. 글은 화면에 있고, 읽기 힘들 때만 눌러서 들어요 */
 const head=p=>`<div class="nq"><span class="tag q">문제</span> ${p.prompt}${p.noread?'':' <button class="rdq" id="rdq">🔊 듣기</button>'}</div>
-  ${p.listen?`<div class="listen-row"><button class="listen" id="lsn" aria-label="다시 듣기">🔊</button><button class="listen slow" id="lsn2" aria-label="천천히 듣기">천천히</button></div>`:''}${p.show?`<div class="nfig" id="show">${p.show}</div>`:''}`;
+  ${p.listen?`<div class="listen-row"><button class="listen" id="lsn" aria-label="다시 듣기">🔊</button><button class="listen slow" id="lsn2" aria-label="천천히 듣기">천천히</button></div>`:''}${p.enText?enBox(p):''}${p.show?`<div class="nfig" id="show">${p.show}</div>`:''}`;
 function wire(p,G){
+  if(p.enText)wireEn(p);
   const r=$('#rdq');if(r)r.onclick=()=>K.speakLang(strip(p.read||p.prompt),'ko-KR',.9);
   if(p.listen){const L=p.listen,play=v=>K.speakLang(L.text,L.lang||'ko-KR',v);$('#lsn').onclick=()=>play(.85);$('#lsn2').onclick=()=>play(.55);K.later(()=>play(.85),700)}}
 const hintFns=(p,G)=>(p.hints||[]).map(h=>typeof h==='function'?()=>h(G):()=>G.say(h));
