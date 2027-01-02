@@ -33,6 +33,8 @@ Object.entries(W).forEach(([s,a])=>a.forEach(w=>w.st=+s));
 const near=st=>st===1||Math.random()<.75?W[st]:W[st].concat(W[st-1]);
 const wsig=(p,s)=>Object.assign(p,{sig:s});
 const L=t=>({text:t,lang:'en-US'});
+/* 영어 지문을 문장으로 나눠요 (enText: 문장마다 눌러서 들어요) */
+const sents=t=>t.match(/[^.?!]+[.?!]+/g).map(x=>x.trim());
 const low=t=>t.toLowerCase();
 /* 철자 카드: 답 글자 + 헷갈리는 글자 */
 const spellCards=(w,k)=>shuffle([...w].concat(pickN([...'abcdefghiklmnoprstuwy'].filter(c=>!w.includes(c)),k)));
@@ -44,12 +46,13 @@ const hearWord=w=>({type:'pick',skill:'listen',word:w[0],noread:true,prompt:'잘
 const sayWord=w=>({type:'say',skill:'speak',word:w[0],prompt:'듣고 <b>크게 따라 말해요</b>',show:`<span class="big">${w[1]}</span><div class="muted" style="font-size:16px;width:100%;text-align:center">${w[2]}</div>`,talk:{text:w[0],lang:'en-US'},line:`멋져! ${w[0]}!`});
 const writeWord=(w,k=2)=>({type:'spell',skill:'write',word:w[0],en:true,noread:true,prompt:`'${w[2]}'${K.josa(w[2],'을')} 영어로 써요`,show:`<span style="font-size:60px">${w[1]}</span>`,listen:L(w[0]),ans:[...w[0]],cards:spellCards(w[0],k),
   hints:['🔊 소리를 들으면서 첫 글자부터 찾아봐.',`<b>${w[0].slice(0,Math.ceil(w[0].length/2))}</b>까지는 이렇게 써. 그다음은?`],line:`맞아! ${[...w[0]].join('-')}, ${w[0]}!`});
-const readSent=w=>({type:'pick',skill:'read',word:w[3],noread:true,prompt:'문장을 <b>스스로 읽고</b> 뜻을 골라요',show:`<div class="txt en">${w[3]}</div>`,opts:shuffle([w[4]].concat(others(w,4))),ans:w[4],
-  hints:[`아까 배운 <b>${w[0]}</b>를 찾아봐. 무슨 뜻이었지?`,()=>{K.speakLang(w[3],'en-US',.7);K.say('콩이가 천천히 읽어 줄게!')}],line:`맞아! ${w[3]} ${w[4]}`});
+const READ_SAY='영어를 잘 듣고, 따라 읽어 봐!';
+const readSent=w=>({type:'pick',skill:'read',word:w[3],noread:true,prompt:'문장을 <b>듣고 읽은 다음</b> 뜻을 골라요',say:READ_SAY,enText:[w[3]],opts:shuffle([w[4]].concat(others(w,4))),ans:w[4],
+  hints:[`아까 배운 <b>${w[0]}</b>를 찾아봐. 무슨 뜻이었지?`,()=>K.sayThenEn('콩이가 천천히 읽어 줄게!',w[3],.7)],line:`맞아! ${w[3]} ${w[4]}`});
 const saySent=w=>({type:'say',skill:'speak',word:w[3],prompt:'문장을 듣고 <b>크게 따라 말해요</b>',show:`<span class="big">${w[1]}</span><div class="muted" style="font-size:16px;width:100%;text-align:center">${w[4]}</div>`,talk:{text:w[3],lang:'en-US'},line:`최고야! ${w[3]}`});
 const toks=s=>s.replace(/[.?!,]/g,'').split(' ');
 const orderSent=(s,ko,extra)=>{const a=toks(s);return {type:'spell',skill:'write',word:s,en:true,noread:true,prompt:`'${ko}'${K.josa(ko.replace(/[.?!]/g,''),'을')} 영어 문장으로 만들어요`,ans:a,join:' ',cards:shuffle(a.concat(extra||[])),label:'낱말 카드를 차례로 눌러요',
-  hints:[`첫 낱말은 <b>${a[0]}</b>(이)야.`,()=>{K.speakLang(s,'en-US',.65);K.say('문장을 들려줄게. 들리는 순서대로 놓아 봐!')}],line:`맞아! ${s} ${ko}`}};
+  hints:[`첫 낱말은 <b>${a[0]}</b>(이)야.`,()=>K.sayThenEn('문장을 들려줄게. 들리는 순서대로 놓아 봐!',s,.65)],line:`맞아! ${s} ${ko}`}};
 /* 오래전에 본 낱말부터 */
 const choose=(list,key,n)=>{const seen=K.seenOf(key);return shuffle(list).sort((a,b)=>(seen['w'+a[0]]||0)-(seen['w'+b[0]]||0)).slice(0,n)};
 const mark=(p,key,w)=>Object.assign(p,{_lk:key,_sig:'w'+w[0]});
@@ -97,7 +100,7 @@ function storyLesson(st){const key='eng/four/story';const s=choose(ST[st],key,1)
   const m=pick(s[2]),r=pick(s[2].filter(x=>x!==m));
   const ps=[q(s[3],{skill:'listen',prompt:step(1,'듣기')+`<b>${s[0]}</b> ${s[1]} 이야기를 듣고 답해요. ${s[3][0]}`,listen:L(all),hints:['천천히 단추로 다시 들어 봐.','아는 낱말이 하나라도 들리는지 귀 기울여 봐!']})]
    .concat(s[2].map(x=>({type:'say',skill:'speak',word:x[0],prompt:step(2,'따라 말하기')+'듣고 <b>크게 따라 말해요</b>',show:`<span class="big">${s[1]}</span><div class="muted" style="font-size:16px;width:100%;text-align:center">${x[1]}</div>`,talk:{text:x[0],lang:'en-US'},line:`멋져! ${x[0]}`})),
-   [q(s[4],{skill:'read',prompt:step(3,'읽기')+`이야기를 읽고 답해요. ${s[4][0]}`,show:`<div class="txt en">${s[2].map(x=>x[0]).join('<br>')}</div>`,hints:['한 문장씩 천천히 읽어 봐.',()=>{K.speakLang(all,'en-US',.7);K.say('콩이가 읽어 줄게. 눈으로 따라가 봐!')}]}),
+   [q(s[4],{skill:'read',prompt:step(3,'읽기')+`이야기를 듣고 읽은 다음 답해요. ${s[4][0]}`,say:READ_SAY,enBr:true,enText:s[2].map(x=>x[0]),hints:['한 문장씩 천천히 읽어 봐.',()=>K.sayThenEn('콩이가 읽어 줄게. 눈으로 따라가 봐!',all,.7)]}),
     Object.assign(orderSent(m[0],m[1]),{}),Object.assign(orderSent(r[0],r[1]),{})]);
   ps[5].prompt=step(4,'쓰기')+ps[5].prompt;ps[6].prompt=step(4,'쓰기')+ps[6].prompt;return ps.map(p=>mark(p,key,s))}
 
@@ -115,13 +118,13 @@ const hearSpell=st=>{const w=pick(W[st]);return Object.assign(writeWord(w,st+1),
 /* ---------- 말하기 ---------- */
 const nameIt=st=>{const w=pick(near(st));return {type:'say',word:w[0],prompt:'그림을 보고 <b>영어로 말해요</b>',show:`<span class="big">${w[1]}</span><div class="muted" style="font-size:16px;width:100%;text-align:center">${w[2]}</div>`,talk:{text:w[0],lang:'en-US',noAuto:true,hide:'❓'},line:`맞아! ${w[0]}!`}};
 const repeatIt=st=>{const w=pick(near(st));return Object.assign(saySent(w),{skill:''})};
-const readIt=st=>{const w=pick(near(st));return {type:'say',word:w[3],prompt:'문장을 보고 <b>스스로 소리 내어 읽어요</b>',show:`<span class="big">${w[1]}</span>`,talk:{text:w[3],lang:'en-US',noAuto:true,read:true},line:`잘 읽었어! ${w[4]}`}};
+const readIt=st=>{const w=pick(near(st));return {type:'say',word:w[3],prompt:'문장을 보고 <b>스스로 소리 내어 읽어요</b>',show:`<span class="big">${w[1]}</span>`,talk:{text:w[3],lang:'en-US',noAuto:true,read:true},line:`잘 읽었어! ${w[3]} ${w[4]}`}};
 const SIT=[[1,'아침에 선생님을 만났어요','Good morning!'],[1,'친구가 도와줬어요','Thank you!'],[1,'자러 가기 전에 엄마께','Good night!'],[1,'친구와 헤어져요','See you tomorrow!'],[1,'친구 발을 밟았어요','I am sorry.'],[1,'친구가 문을 똑똑 두드려요','Please come in!'],[1,'친구에게 앉으라고 말해요','Sit down, please.'],[1,'선물을 친구에게 줘요','This is for you.'],[1,'강아지가 마음에 들어요','I like your dog!'],[1,'목이 말라요','I am thirsty.'],
 [2,'처음 만난 친구에게','Nice to meet you!'],[2,'친구 이름이 궁금해요','What is your name?'],[2,'친구 생일이에요','Happy birthday!'],[2,'친구가 고맙다고 했어요','You are welcome!'],[2,'친구가 슬퍼 보여요','Are you okay?'],[2,'목이 말라요','Can I have some water?'],[2,'나이를 물어봐요','How old are you?'],[2,'엄마에게 배고프다고 말해요','I am hungry, Mom.'],[2,'친구의 새 모자가 멋져요','I like your new hat!'],[2,'내 동생을 소개해요','This is my little brother.'],[2,'밖이 추우니 옷을 입으라고 해요','Put on your coat.'],[2,'강아지가 어디 있는지 물어봐요','Where is my dog?'],[2,'이게 뭔지 궁금해요','What is this?'],[2,'머리가 아파요','I have a headache.'],[2,'친구에게 조심하라고 말해요','Watch out for the car!'],
 [3,'지우개를 빌리고 싶어요','Can I use your eraser?'],[3,'화장실에 가고 싶어요','May I go to the bathroom?'],[3,'지금 몇 시인지 궁금해요','What time is it?'],[3,'같이 놀자고 말해요','Let\'s play together!'],[3,'잘 못 들었어요','Can you say that again?'],[3,'물건 값이 궁금해요','How much is it?'],[3,'오늘 날씨를 물어봐요','How is the weather today?'],[3,'줄을 서 있는지 물어봐요','Are you in line?'],[3,'하나 더 먹고 싶어요','Can I have one more?'],[3,'누구의 연필인지 궁금해요','Whose pencil is this?'],[3,'먼저 하라고 양보해요','You can go first.'],[3,'이제 집에 가야 해요','I have to go home now.'],[3,'친구에게 힘내라고 해요','You can do it!'],
 [4,'좋아하는 음식을 물어봐요','What food do you like?'],[4,'길을 잃어서 물어봐요','Where is the bus stop?'],[4,'주말에 뭐 하는지 물어봐요','What do you do on weekends?'],[4,'도와 달라고 부탁해요','Can you help me, please?'],[4,'같이 영화 보자고 해요','Do you want to watch a movie?'],[4,'늦어서 미안하다고 해요','I am sorry I am late.'],[4,'어제 뭐 했는지 물어봐요','What did you do yesterday?'],[4,'천천히 말해 달라고 해요','Can you speak more slowly?'],[4,'내일 비가 온다고 알려 줘요','It will rain tomorrow.'],[4,'어떤 과목을 좋아하는지 물어봐요','What is your favorite subject?']];
 const sitIt=st=>{const pool=SIT.filter(x=>x[0]<=st&&x[0]>=st-1),s=pick(pool);const a=toks(s[2]);return {type:'spell',word:s[1]+' '+s[2],en:true,prompt:`이럴 땐 영어로 뭐라고 할까요? <b>${s[1]}</b>`,ans:a,join:' ',cards:shuffle(a.concat(pickN(['happy','is','please','no','the','go'].filter(x=>!a.map(low).includes(x)),st>1?2:1))),label:'낱말 카드로 말을 만들고, 소리 내어 말해요',
-  speak:{text:s[2],lang:'en-US'},hints:[`첫 낱말은 <b>${a[0]}</b>(이)야.`,()=>{K.speakLang(s[2],'en-US',.7);K.say('들려줄게! 들리는 순서대로 놓아 봐.')}],line:`맞아! ${s[2]}`}};
+  speak:{text:s[2],lang:'en-US'},hints:[`첫 낱말은 <b>${a[0]}</b>(이)야.`,()=>K.sayThenEn('들려줄게! 들리는 순서대로 놓아 봐.',s[2],.7)],line:`맞아! ${s[2]}`}};
 
 /* ---------- 읽기 ---------- */
 const COL=[['red','빨간색'],['green','초록색'],['yellow','노란색'],['blue','파란색'],['black','검은색'],['white','하얀색'],['brown','갈색'],['pink','분홍색']];
@@ -129,7 +132,7 @@ const TH=[['apple','apples','개'],['ball','balls','개'],['book','books','권']
 const KID=['Tom','Jane','Ben','Amy','Sam','Lucy','Jack','Mina'];
 const nw=(n,o)=>`${NUM[n]} ${n===1?o[0]:o[1]}`;
 const cw=(n,c,o)=>`${NUM[n]} ${c} ${n===1?o[0]:o[1]}`;
-const readP=(t,q,ans,x)=>Object.assign({prompt:q,noread:true,word:t,show:`<div class="txt en">${t}</div>`,ans},x);
+const readP=(t,q,ans,x)=>Object.assign({prompt:q,noread:true,word:t,say:READ_SAY,enText:sents(t),line:'맞았어! 🔊를 누르고 영어를 한 번 더 따라 말해 볼까?',ans},x);
 function readCount(st){const o=pick(TH),o2=pick(TH.filter(x=>x!==o)),[c,d]=pickN(COL,2);const [A,B]=pickN(KID,2);let a=ri(2,4),b=ri(1,3);
   const hint=['숫자 낱말에 손가락을 짚어 봐: one, two, three…','무엇의 수를 묻는지 문제를 다시 읽어 봐.'];
   if(st===1)return pick([()=>readP(`I have ${cw(a,c[0],o)}.`,`모두 몇 ${o[2]}일까요?`,[a],{hints:hint}),
@@ -151,7 +154,7 @@ const RID=[[1,'I say meow.','cat','🐱'],[1,'I am a pet. I say woof.','dog','�
 [2,'I am a fruit. I am red.','apple','🍎'],[2,'I am big. I say neigh. You can ride me.','horse','🐴'],[2,'I have two wings. I can fly.','bird','🐦'],[2,'You sit on me.','chair','🪑'],[2,'I am cold and white. I come in winter.','snow','❄️'],[2,'I tell you the time.','clock','⏰'],[2,'I am a small animal. I like cheese.','mouse','🐭'],[2,'You wear us on your feet.','shoes','👟'],[2,'I am purple. I am a small fruit.','grape','🍇'],[2,'I am yellow and very sour.','lemon','🍋'],[2,'I am a big cat. I have black stripes.','tiger','🐯'],[2,'I have a mouth but I cannot talk. Water runs in me.','river','🏞️'],[2,'You wear me on your head.','hat','🎩'],[2,'I am the king of animals.','lion','🦁'],[2,'I am tall. I have green leaves.','tree','🌳'],[2,'I am sweet. I am round. You eat me on your birthday.','cake','🎂'],
 [3,'I have long ears. I like carrots.','rabbit','🐰'],[3,'I am long and yellow. Monkeys like me.','banana','🍌'],[3,'You write with me. You can erase me.','pencil','✏️'],[3,'I am slow. I have a hard shell.','turtle','🐢'],[3,'I help sick people.','doctor','🧑‍⚕️'],[3,'I am very cold. I come after fall.','winter','⛄'],[3,'You study here with friends.','school','🏫'],[3,'I look like a person. I like to climb trees.','monkey','🐵'],[3,'I am orange. Rabbits like me.','carrot','🥕'],[3,'You sleep in me. I have a bed and a door.','bedroom','🛏️'],[3,'I am a season. I am very hot.','summer','🏖️'],[3,'You look out of me. I am made of glass.','window','🪟'],[3,'I have a long neck. I eat leaves from tall trees.','giraffe','🦒'],
 [4,'You use me when it rains.','umbrella','☂️'],[4,'I have a long nose. I am very big.','elephant','🐘'],[4,'I am a bird. I cannot fly. I live in the cold.','penguin','🐧'],[4,'I have two wheels. You ride me.','bicycle','🚲'],[4,'I have seven colors. I come after rain.','rainbow','🌈'],[4,'You eat this in the morning.','breakfast','🍳'],[4,'I have eight legs. I make a web.','spider','🕷️'],[4,'I was a caterpillar. Now I can fly.','butterfly','🦋'],[4,'I carry many people. I fly in the sky.','airplane','✈️'],[4,'You go there when you are very sick.','hospital','🏥'],[4,'I jump far. I keep my baby in my pocket.','kangaroo','🦘'],[4,'I have many books. You must be quiet here.','library','📚']];
-const riddle=st=>{const r=pick(RID.filter(x=>x[0]===st||x[0]===st-1));return {type:'spell',en:true,noread:true,word:r[1]+' ('+r[2]+')',prompt:'수수께끼를 읽고 답을 영어로 써요',show:`<div class="txt en">${r[1]}<br>What am I?</div>`,ans:[...r[2]],cards:spellCards(r[2],st+1),hints:[`그림 힌트: ${r[3]}`,`<b>${r[2][0]}</b>(으)로 시작해.`],line:`맞아! ${r[2]}! ${r[3]}`}};
+const riddle=st=>{const r=pick(RID.filter(x=>x[0]===st||x[0]===st-1));return {type:'spell',en:true,noread:true,word:r[1]+' ('+r[2]+')',prompt:'수수께끼를 듣고 읽은 다음 답을 영어로 써요',say:READ_SAY,enBr:true,enText:sents(r[1]+' What am I?'),ans:[...r[2]],cards:spellCards(r[2],st+1),hints:[`그림 힌트: ${r[3]}`,`<b>${r[2][0]}</b>(으)로 시작해.`],line:`맞아! ${r[2]}! ${r[3]}`}};
 
 /* ---------- 쓰기 ---------- */
 const mkSpell=st=>Object.assign(writeWord(pick(near(st)),st+1),{skill:''});
@@ -169,9 +172,9 @@ K.newArea('eng',{id:'talk4',name:'말하기 🎤',desc:'크게 따라 말해요'
 K.newArea('eng',{id:'hear4',name:'듣기 👂',desc:'숫자, 문장, 낱말',emoji:'👂',color:'#E3F0FF',hello:'귀를 쫑긋! 잘 듣고 답해 보자.',
   tip:{t:'듣고 바로 답하지 않아도 돼요',b:'<p>천천히 단추로 여러 번 들어도 점수가 깎이지 않아요.</p><div class="say-line">아는 낱말이 하나라도 들렸어?</div>'},
   levels:[{id:'num',name:'숫자와 이야기 듣기',desc:'듣고 수로 답해요',emoji:'🔢',mk:hearNum},{id:'sent',name:'문장 듣기',desc:'무슨 뜻일까?',emoji:'💬',mk:hearSent},{id:'word',name:'듣고 낱말 쓰기',desc:'소리를 글자로',emoji:'🔤',mk:hearSpell}]});
-K.newArea('eng',{id:'read4',name:'읽기 📖',desc:'읽고 답을 찾아요',emoji:'📖',color:'#E3F6E0',hello:'영어 문장을 스스로 읽어 볼까?',
-  tip:{t:'아는 낱말부터',b:'<p>모르는 낱말이 있어도 아는 낱말로 뜻을 짐작해 보게 해 주세요.</p><div class="say-line">이 문장에서 아는 낱말은 뭐야?</div>'},
-  levels:[{id:'count',name:'읽고 답하기',desc:'몇 개? 누구? 어디?',emoji:'🍎',mk:readCount},{id:'mean',name:'문장 뜻 찾기',desc:'스스로 읽어요',emoji:'💡',mk:readMean},{id:'rid',name:'수수께끼',desc:'What am I?',emoji:'🕵️',mk:riddle}]});
+K.newArea('eng',{id:'read4',name:'읽기 📖',desc:'읽고 답을 찾아요',emoji:'📖',color:'#E3F6E0',hello:'영어를 듣고, 따라 읽어 볼까?',
+  tip:{t:'듣고 따라 읽기',b:'<p>문제가 나오면 영어를 저절로 읽어 줘요. 🔊로 몇 번을 다시 들어도 점수가 깎이지 않고, 문장을 누르면 그 문장만 들려요. 한 문장씩 듣고 따라 말하게 해 주세요.</p><p>모르는 낱말이 있어도 아는 낱말로 뜻을 짐작해 보게 해 주세요.</p><div class="say-line">이 문장에서 아는 낱말은 뭐야?</div>'},
+  levels:[{id:'count',name:'읽고 답하기',desc:'몇 개? 누구? 어디?',emoji:'🍎',mk:readCount},{id:'mean',name:'문장 뜻 찾기',desc:'듣고 읽어요',emoji:'💡',mk:readMean},{id:'rid',name:'수수께끼',desc:'What am I?',emoji:'🕵️',mk:riddle}]});
 K.newArea('eng',{id:'write4',name:'쓰기 ✏️',desc:'낱말과 문장 쓰기',emoji:'✏️',color:'#FFF1B8',hello:'낱말도 쓰고 문장도 만들어 보자!',
   tip:{t:'소리와 글자 잇기',b:'<p>글자를 외우기보다 소리를 하나씩 내면서 찾게 해 주세요.</p><div class="say-line">d-o-g, 첫소리는 무슨 글자일까?</div>'},
   levels:[{id:'spell',name:'낱말 쓰기',desc:'글자 카드로',emoji:'🔤',mk:mkSpell},{id:'order',name:'문장 만들기',desc:'낱말 카드로',emoji:'🧩',mk:mkOrder},{id:'hand',name:'손글씨 쓰기',desc:'화면에 직접 써요',emoji:'✍️',mk:mkHand,n:4,solo:1}]});

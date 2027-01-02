@@ -71,12 +71,25 @@ K.sampleVoice=()=>{const on=S.voice;S.voice=true;K.speak('안녕! 나는 콩이�
 if('speechSynthesis' in window){voice=pickVoice();speechSynthesis.onvoiceschanged=()=>{voice=pickVoice()}}
 /* 이모지·기호는 읽지 않고, 말하기 좋게 다듬어요 */
 const clean=t=>String(t||'').replace(/<[^>]+>/g,'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}\u{2B55}\u{274C}]/gu,'').replace(/[~]+/g,'').replace(/…+/g,', ').replace(/[▶◀→←]/g,' ').replace(/\s+/g,' ').trim();
+/* 영어 목소리: 미국 영어를 먼저, 장난스러운 효과음 목소리는 빼고 골라요 */
+const ODD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
+K.enVoice=()=>{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+  const score=v=>(/^en[-_]us/i.test(v.lang)?50:0)+(/neural|natural|premium|enhanced/i.test(v.name)?20:0)+(/google|samsung|samantha|ava|aria|jenny/i.test(v.name)?10:0)+(v.default?2:0)-(ODD.test(v.name)?200:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0]||null};
+/* 한국말과 영어가 섞인 글을 나눠요. 3cm처럼 숫자 뒤의 단위와 AI 같은 말은 한국말로 읽어요 */
+K.splitLang=t=>{const out=[];let last=0;const put=(s,en)=>{if(!/[\p{L}\p{N}]/u.test(s))return;out.push({s:s.trim(),en})};
+  for(const m of t.matchAll(/[A-Za-z](?:[A-Za-z'’,.!? -]*[A-Za-z.!?])?/g)){if(/\d\s*$/.test(t.slice(0,m.index))||/^(AI|TV|OK|O|X)$/.test(m[0]))continue;
+    put(t.slice(last,m.index),false);put(m[0],true);last=m.index+m[0].length}
+  put(t.slice(last),false);return out};
 const MOOD={cheer:[1.04,1.28],comfort:[.9,1.06],ask:[.98,1.18],info:[.97,1.12]};
 const moodOf=t=>/딩동댕|정확|맞혔|해냈|최고|대단|완벽|우와|와,|빙고|멋져|멋지다|연속/.test(t)?'cheer':/괜찮|아깝|아쉽|천천히|힘들|어려|틀려/.test(t)?'comfort':/\?$/.test(t)?'ask':'info';
 K.speak=(text,mood)=>{if(!K.S.voice||!('speechSynthesis' in window)||!text)return;try{speechSynthesis.cancel();
   const t=clean(text);if(!t)return;const m=MOOD[mood||moodOf(t)]||MOOD.info;
   /* 문장마다 나눠서, 물음은 살짝 올리고 느낌표는 밝게, 조금씩 다르게 */
-  const parts=t.match(/[^.!?]+[.!?]*/g)||[t];const jit=()=>(Math.random()-.5)*.08;
-  parts.map(x=>x.trim()).filter(Boolean).forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);u.lang='ko-KR';if(voice)u.voice=voice;
+  const parts=K.splitLang(t).flatMap(r=>(r.s.match(/[^.!?]+[.!?]*/g)||[r.s]).map(s=>({s:s.trim(),en:r.en}))).filter(x=>x.s);const jit=()=>(Math.random()-.5)*.08;
+  parts.forEach(({s,en},i)=>{const u=new SpeechSynthesisUtterance(s);
+    /* 영어는 영어 목소리로 또박또박 */
+    if(en){u.lang='en-US';const v=K.enVoice();if(v)u.voice=v;u.rate=.85;u.pitch=1.05;speechSynthesis.speak(u);return}
+    u.lang='ko-KR';if(voice)u.voice=voice;
     const q=/\?$/.test(s),ex=/!$/.test(s);u.rate=Math.max(.8,Math.min(1.15,m[0]+jit()+(i?.02:0)));u.pitch=Math.max(.9,Math.min(1.45,m[1]+jit()+(q?.08:0)+(ex?.05:0)));u.volume=1;speechSynthesis.speak(u)})}catch(e){}};
 })();
